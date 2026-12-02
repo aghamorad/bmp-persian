@@ -1,0 +1,18 @@
+{
+  "name": "ai-craft-skills",
+  "version": "1.0.0",
+  "description": "Open-source AI agent skills for natural Persian prose and syntax, publication-grade English-to-Persian translation, RTL/LTR Typst & EPUB book typesetting, anti-slop UI design, senior-friendly ergonomics (the 75-Year-Old Rule), and bilingual anti-AI-writing auditing.",
+  "author": {
+    "name": "Morad Moazami",
+    "url": "https://github.com/aghamorad"
+  },
+  "license": "MIT",
+  "skills": [
+    "./skills/natural-persian-prose",
+    "./skills/persian-translation",
+    "./skills/book-production",
+    "./skills/avoid-ai-writing",
+    "./skills/anti-slop-design",
+    "./skills/grandparent-ergonomics"
+  ]
+}

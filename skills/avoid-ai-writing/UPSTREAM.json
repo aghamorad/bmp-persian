@@ -1,0 +1,39 @@
+{
+  "repository": "conorbronsdon/avoid-ai-writing",
+  "commit": "9cd07215982eca9736e14caaa63241c0264856f3",
+  "adaptation": "Standalone runtime subset + voice-preservation contract + bilingual Python scanner (scan_slop.py) + 2026 Wikipedia/structural anti-slop synthesis.",
+  "selective_review": {
+    "commit": "cd5573a185f3",
+    "date": "2026-11-24",
+    "scope": "Editorial verification, output contract, evidence limits, plus 2026 structural anti-slop synthesis and bilingual EN/FA Python scanner.",
+    "additional_references": [
+      {
+        "repository": "danyuchn/asd-ste100-skill",
+        "commit": "9c351694439ea1171f36c65b91ba661e7a0499c8",
+        "scope": "Independently worded technical clarity."
+      },
+      {
+        "repository": "blader/humanizer",
+        "commit": "a32f24407364",
+        "version": "4.0.0",
+        "scope": "26 strongest-first structural tells, cross-language negative parallelism rule, bold-colon list fatigue."
+      },
+      {
+        "repository": "hardikpandya/stop-slop",
+        "commit": "8da1f030185b",
+        "scope": "False agency, narrator-from-a-distance, cut quotables, 50-point rubric."
+      },
+      {
+        "repository": "0xNyk/unmachined",
+        "commit": "36fb7c210136",
+        "version": "0.5.1",
+        "scope": "Deterministic Python pre-ship scoring, cross-output monoculture gate, anti-staccato guard."
+      },
+      {
+        "source": "https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing",
+        "date": "2026-11-24",
+        "scope": "2026 live revision, 2023-2026 model-era vocabulary drift, empirical citations (arXiv:2502.12150, PNAS 2422455122, arXiv:2606.04177, NYT Dec 2025, Graphite 2026, Economist Jul 2026, tropes.fyi)."
+      }
+    ]
+  }
+}
