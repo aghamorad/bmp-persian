@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Install AI Craft Skills into one or more AI coding agent skill directories.
+# Install English-to-Persian Translation Skill and companion skills into AI coding agent skill directories.
 # Usage:
 #   ./install.sh                  # Symlinks into detected agent stores (~/.claude/skills, etc.)
 #   ./install.sh --copy           # Copies folders instead of symlinking
