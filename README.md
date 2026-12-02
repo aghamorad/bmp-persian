@@ -1,12 +1,14 @@
-# AI Craft Skills
+# English-to-Persian Translation Skill
 
-Open-source, tool-neutral skills and deterministic linters for AI coding and writing agents (Claude Code, Codex, Gemini/Antigravity, OpenCode, Cursor, Hermes).
+An open-source, tool-neutral **English-to-Persian Translation Skill** (and companion writing, RTL typesetting, UI design, and accessibility skills) for AI agents including Claude Code, Codex, Gemini/Antigravity, OpenCode, Cursor, and Hermes.
 
-Built to solve six problems AI models routinely get wrong out of the box:
+Built to eliminate stiff "translationese" (`بویِ ترجمه`), broken English word order, and mangled right-to-left (`RTL`) typography — and bundled with companion skills for clean book publishing, de-AI prose editing, anti-slop UI design, and senior-friendly ergonomics.
 
-1. **`natural-persian-prose`** — Idiomatic, calque-free Persian (Farsi) writing and editing, with deep **SOV** (*Subject–Object–Verb*) syntax rules, script purity, and `scripts/audit_persian.py` (a zero-dependency linter).
-2. **`persian-translation`** — Publication-grade English-to-Persian translation combining source fidelity, sentence-boundary reconfiguration, seven morphosyntactic EN→FA rules, bottom-of-page footnote relocation for unfamiliar acronyms, and **RTL/BiDi typesetting rules** for Typst, Word (`.docx`), and EPUB 3.
-3. **`book-production`** — Print-ready PDF (Typst) and reflowable EPUB 3 (`pandoc`) book builder supporting **both English/LTR and Persian/RTL** (`binding: right`, Persian folio & footnote numerals, BiDi `#en(...)` wrapper, right-to-left EPUB progression).
+## Included Skills
+
+1. **`persian-translation`** — Publication-grade English-to-Persian translation combining source fidelity, sentence-boundary reconfiguration, strict **SOV** (*Subject–Object–Verb*) clause architecture, seven EN→FA morphosyntactic rules, bottom-of-page footnote relocation for unfamiliar acronyms, and **RTL/BiDi typesetting rules** for Typst, Word (`.docx`), and EPUB 3.
+2. **`natural-persian-prose`** — Idiomatic, calque-free Persian writing and editing, complete with `scripts/audit_persian.py` (a zero-dependency linter checking Unicode purity, Persian punctuation, ZWNJ half-spaces, calques, and syntax slips).
+3. **`book-production`** — Print-ready PDF (Typst) and reflowable EPUB 3 (`pandoc`) book builder supporting **both Persian/RTL and English/LTR** (`binding: right`, Persian folio & footnote numerals, BiDi `#en(...)` wrapper, right-to-left EPUB progression).
 4. **`avoid-ai-writing`** — Bilingual English + Persian structural AI-slop auditor and rewriter (`scripts/scan_slop.py`, `detector/`), preserving human sentence spines and scholarly/literary cadence.
 5. **`anti-slop-design`** — Art direction, layout geometry, edge-case hardening (`break-ui`), mobile touch rules, and `scripts/scan_ui_slop.py`.
 6. **`grandparent-ergonomics`** — **The 75-Year-Old Rule**: zero-configuration first launch, `>= 44pt` touch targets, jargon-free Persian/English UX, cursor-aware half-space (`\u200c`) typing ergonomics, 1-tap paste & connection verification, and 1-click self-updates.
@@ -17,8 +19,8 @@ Built to solve six problems AI models routinely get wrong out of the box:
 
 ### Option 1: Install across detected AI agent stores
 ```bash
-git clone https://github.com/aghamorad/ai-craft-skills.git
-cd ai-craft-skills
+git clone https://github.com/aghamorad/english-to-persian-translation-skill.git
+cd english-to-persian-translation-skill
 chmod +x install.sh
 ./install.sh
 ```
@@ -35,7 +37,7 @@ Copy any folder under `skills/` (each has a self-contained `SKILL.md` with `name
 ## Included Deterministic Tools (Zero Extra Setup)
 
 ```bash
-# 1. Audit Persian prose for calques, script leaks, ZWNJ, and syntax traps
+# 1. Audit Persian prose or translations for calques, script leaks, ZWNJ, and syntax traps
 python3 skills/natural-persian-prose/scripts/audit_persian.py path/to/persian.md --strict
 
 # 2. Scan English or Persian prose for structural AI-slop patterns

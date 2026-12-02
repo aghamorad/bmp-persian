@@ -1,6 +1,6 @@
-# AI Craft Skills — Handoff Notes
+# English-to-Persian Translation Skill — Handoff Notes
 
-- **Purpose:** Public open-source skill bundle (`https://github.com/aghamorad/ai-craft-skills`) packaging sanitized, universally portable versions of `natural-persian-prose`, `persian-translation`, `book-production` (LTR + RTL), `avoid-ai-writing`, `anti-slop-design`, and `grandparent-ergonomics`.
+- **Purpose:** Public open-source skill bundle (`https://github.com/aghamorad/english-to-persian-translation-skill`) packaging sanitized, universally portable versions of `persian-translation`, `natural-persian-prose`, `book-production` (RTL + LTR), `avoid-ai-writing`, `anti-slop-design`, and `grandparent-ergonomics`.
 - **Verified Checks (2026-12-02):**
   - `skills/natural-persian-prose/scripts/audit_persian.py` passed (`0 errors/calques`, `0 warnings`) on `examples/persian-translation-and-typesetting/manuscript`.
   - `skills/book-production/scripts/build.py --project examples/persian-translation-and-typesetting` built valid `book.pdf` (`qpdf --check` passed, visually verified pages 3 & 6 via PNG render) and valid RTL `book.epub` (`dir="rtl"`, `page-progression-direction="rtl"`).

@@ -1,15 +1,15 @@
 {
-  "name": "ai-craft-skills",
+  "name": "english-to-persian-translation-skill",
   "version": "1.0.0",
-  "description": "Open-source AI agent skills for natural Persian prose and syntax, publication-grade English-to-Persian translation, RTL/LTR Typst & EPUB book typesetting, anti-slop UI design, senior-friendly ergonomics (the 75-Year-Old Rule), and bilingual anti-AI-writing auditing.",
+  "description": "English-to-Persian Translation Skill and companion open-source skills: natural Persian prose & SOV syntax, RTL/LTR Typst & EPUB book typesetting, bilingual anti-AI-writing auditing, anti-slop UI design, and senior-friendly ergonomics (the 75-Year-Old Rule).",
   "author": {
     "name": "Morad Moazami",
     "url": "https://github.com/aghamorad"
   },
   "license": "MIT",
   "skills": [
-    "./skills/natural-persian-prose",
     "./skills/persian-translation",
+    "./skills/natural-persian-prose",
     "./skills/book-production",
     "./skills/avoid-ai-writing",
     "./skills/anti-slop-design",
