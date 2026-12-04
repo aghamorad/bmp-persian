@@ -110,6 +110,15 @@ class TestPersianSyntaxAndComplexPredicateDetectors(unittest.TestCase):
         self.assertEqual(hard, [])
         self.assertEqual(syn, [])
 
+    def test_daryabandari_satire_semicolon_consequence_spared(self) -> None:
+        satire = (
+            "اما بعد دیدند که نه هیچ‌چیزی جایِ پول را نمی‌گیرد؛ بنابراین گفتند هرکس جنس می‌خواهد پول بیاورد جنس ببرد، "
+            "هرکس هم قبول ندارد به امانِ خدا. خلاصه دردسرتان ندهم، رومی‌ها و قرطاجنه‌ای‌ها زدند به تیپِ هم و میانشان جنگ شد."
+        )
+        hard, syn = ap.scan_block_rules(satire)
+        self.assertEqual(hard, [])
+        self.assertEqual(syn, [])
+
 
 class TestBMPBookPipelineGates(unittest.TestCase):
     def _build_temp_book(self, tmpdir: Path, en_blocks: str, fa_blocks: str, profile: dict | None = None) -> Path:

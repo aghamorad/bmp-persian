@@ -321,7 +321,7 @@ SYNTAX_AND_SLOP_WARNINGS: list[tuple[str, re.Pattern[str], str]] = [
     ),
     (
         "semicolon_neg_pivot",
-        re.compile(r"(?<![آا-ی\u200c])(?:نیست(?:ند)?|نبود(?:ند)?|ندار(?:د|ند|یم|ید)|نمی\u200c[آا-ی\u200c]+)؛(?!\s*(?:چون|زیرا|اما|ولی|تا|اگر|هرچند|با\s+اینکه))"),
+        re.compile(r"(?<![آا-ی\u200c])(?:نیست(?:ند)?|نبود(?:ند)?|ندار(?:د|ند|یم|ید)|نمی\u200c[آا-ی\u200c]+)؛(?!\s*(?:چون|زیرا|اما|ولی|تا|اگر|هرچند|با\s+اینکه|بنابراین|پس|از\s+این\s+رو|در\s+نتیجه|شاید|البته))"),
         "Possible AI-slop semicolon negative parallelism (X نیست؛ Y است). State Y directly unless contrast is source-mandated.",
     ),
     (
