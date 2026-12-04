@@ -72,7 +72,9 @@ Removing banned words (`توسطِ`, `می‌باشد`) is **not enough**. A sen
    - **Exclamations (`!`)**: `fa_excl <= en_excl`. Never turn `.` or `?` into `!` or `؟!`.
    - **Imperial units & rates**: Keep `miles` as **`مایل`** (never metricated `کیلومتر`), `ft` as `فوت`; check `$X a day` (`روزی`) vs. `$X a night` (`شبی`). Preserve deliberate authorial digits (`1`, `100s` → `۱`, `۱۰۰ها`, never `۱دیگر`).
    - **Calendar policy**: Follow `book_profile.json` (`gregorian_lock` by default: 100% of printed Gregorian years preserved in body, Shamsi only in Endnotes; `contextual_shamsi` only when explicitly author-directed for Iran-context fiction).
-3. **Zero Hendiadys (Synonym-Doubling) & Zero Structural AI Slop**:
+3. **Zero Hendiadys (Synonym-Doubling), Zero Post-Posed `اما` Calques & Zero Structural AI Slop**:
+   - **NEVER put spoken dialogue into stiff textbook literary (`کتابی`) Persian in contemporary fiction**: Keep narration (`متنِ روایت`) in crisp literary-contemporary Persian (`است`, `می‌گوید`, `کرد`, `می‌شد`), while rendering casual spoken dialogue in **living spoken Iranian Persian (`محاوره / شکسته`)** (`می‌دونی`, `نمی‌خوام`, `نمی‌شه`, `نمی‌ذاره`, `دیگه`, `اون`, `اینو`, `رو`, `یه`, `چجوری`, `نامرده`, `همینه`)—except where a character is deliberately giving a formal speech, reciting scripture/poetry, or parodying bureaucratic/academic prose. This also lets the reader's ear instantly separate speech from narration in zero-quote modern novels.
+   - **NEVER use post-posed English `however` inversion (`برایِ این یکی اما شه‌شه نمی‌تواند...`)**: Open naturally with `اما` or a Persian cleft (`آنچه شه‌شه نمی‌تواند برایش شیون بکشد این است که...`).
    - Never stretch one crisp English word into a padded `X و Y` pair (`پوگروم‌ها و کشتارها` → `پوگروم‌ها`; `مبتذل و پیش‌پاافتاده` → `مبتذل`).
    - Never inject LLM-invented `نه X، بلکه Y` or semicolon-disguised `نیست؛ ...` pivots, theatrical aphorisms (`هالهٔ ابهام`, `پرده برمی‌دارد`), or spoon-feeding closers (`این نشان می‌دهد که...`) absent from the English.
 4. **High-Risk Lexical & Idiom Trap Table (Check on Sight)**:

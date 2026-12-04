@@ -188,7 +188,7 @@ CALQUE_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("farayand", re.compile(r"فرایند|فرآیند"), "Replace bureaucratic فرایند with کار / مراحل / رویه."),
     ("nemud_gardid", re.compile(r"(?<![آا-ی\u200c])(?:می\u200c)?(?:نمود|گردید)(?:ند|م|ی|یم|ید)?(?=$|[\s.،؛:!؟«»])"), "Replace archaic نمود/گردید with کرد/شد."),
     ("namayad", re.compile(r"(?<![آا-ی\u200c])(?:می\u200c)?نمای(?:د|ند|م|ی|یم|ید)(?=$|[\s.،؛:!؟«»])"), "Replace archaic نماید/می‌نماید with کند/می‌کند."),
-    ("gardad", re.compile(r"(?<![آا-ی\u200c])(?:می\u200c)?گرد(?:د|ند)(?=$|[\s.،؛:!؟«»])"), "Replace archaic گردد with شود."),
+    ("gardad", re.compile(r"(?<![آا-ی\u200c])گرد(?:د|ند)(?=$|[\s.،؛:!؟«»])"), "Replace archaic گردد with شود."),
     ("in_vaqeiat_calque", re.compile(r"این\s+واقعیت\s+که"), "Replace calque این واقعیت که with a direct clause."),
     ("sabab_shod_ta", re.compile(r"(?:سبب|باعث)\s+شد\s+تا"), "Drop redundant تا after باعث/سبب شد, or use a direct causative verb."),
     ("dar_hale_hazer", re.compile(r"در\s+حال\u0650?\s+حاضر"), "Prefer اکنون / حالا / امروزه over bureaucratic در حالِ حاضر."),
