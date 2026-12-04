@@ -1,6 +1,6 @@
 {
   "name": "bmp-persian",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "BMP Persian — Benign Monster Press English-to-Persian book translation, Persian SOV syntax, RTL/LTR Typst/DOCX/EPUB typesetting, unified deterministic QA gates, bilingual anti-AI-writing auditing, anti-slop UI design, and senior-friendly ergonomics (the 75-Year-Old Rule).",
   "author": {
     "name": "Morad Moazami",

@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
-SCAN_SLOP = Path(__file__).resolve().parents[2] / "avoid-ai-writing" / "scripts" / "scan_slop.py"
+SCAN_SLOP = SCRIPTS_DIR.parents[1] / "avoid-ai-writing" / "scripts" / "scan_slop.py"
 
 
 def run_slop_gate(root: Path, verbose: bool = False) -> int:
@@ -81,6 +81,14 @@ def main() -> None:
     print(f"=== GATE 1/{total_gates}: MANUSCRIPT + PERSIAN SYNTAX AUDIT ({root.name}) ===")
     r1 = subprocess.run(audit_cmd)
 
+    freeze_rc = 0
+    freeze_manifest = root / "Editorial Archive" / "Production" / "freeze_manifest.json"
+    orch_script = SCRIPTS_DIR / "chapter_orchestrator.py"
+    if freeze_manifest.is_file() and orch_script.is_file():
+        print(f"\n=== FREEZE GUARD: SHA-256 SELECTIVE-FREEZE CHECK ({root.name}) ===")
+        rf = subprocess.run(["python3", str(orch_script), "verify-freeze", "--project-root", str(root)])
+        freeze_rc = rf.returncode
+
     print(f"\n=== GATE 2/{total_gates}: PERSIAN AI-SLOP & STYLOMETRY SCAN ({root.name}) ===")
     r2_rc = run_slop_gate(root, verbose=args.verbose)
 
@@ -90,8 +98,11 @@ def main() -> None:
         r3 = subprocess.run(["python3", str(SCRIPTS_DIR / "verify_release.py"), "--project-root", str(root)])
         r3_rc = r3.returncode
 
-    if r1.returncode != 0 or r2_rc != 0 or r3_rc != 0:
-        print(f"\nALL-GATES RESULT: FAIL (audit_rc={r1.returncode}, slop_rc={r2_rc}, release_rc={r3_rc})")
+    if r1.returncode != 0 or freeze_rc != 0 or r2_rc != 0 or r3_rc != 0:
+        print(
+            f"\nALL-GATES RESULT: FAIL (audit_rc={r1.returncode}, freeze_rc={freeze_rc}, "
+            f"slop_rc={r2_rc}, release_rc={r3_rc})"
+        )
         sys.exit(1)
     print("\nALL-GATES RESULT: PASS (100% clean)")
 

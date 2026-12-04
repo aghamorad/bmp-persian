@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 BMP_SCRIPTS = Path(__file__).resolve().parent
-SHARED_SCRIPTS = Path(__file__).resolve().parents[2] / "natural-persian-prose" / "scripts"
+SHARED_SCRIPTS = BMP_SCRIPTS.parents[1] / "natural-persian-prose" / "scripts"
 for p in (str(BMP_SCRIPTS), str(SHARED_SCRIPTS)):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -286,6 +286,257 @@ class TestBMPBookPipelineGates(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0)
             payload = json.loads(res.stdout)
             self.assertEqual(payload["apparatus"][0]["pipe_table_lines"], 3)
+
+
+class TestBeyondSkillsEngine(unittest.TestCase):
+    def test_exemplar_bank_validation_retrieval_and_local_ingest(self) -> None:
+        ret_script = BMP_SCRIPTS / "retrieve_exemplars.py"
+        # 1. Validate all 24 default exemplars pass audit_persian with 0 errors and 0 warnings
+        val = subprocess.run(["python3", str(ret_script), "validate"], capture_output=True, text=True)
+        self.assertEqual(val.returncode, 0, f"Exemplar validation failed:\n{val.stdout}\n{val.stderr}")
+        self.assertIn("PASS", val.stdout)
+
+        # 2. Retrieve targeted exemplars for a multi-trap English passage
+        probe = (
+            'Meanwhile, the solemn committee officially resolved that the room felt electric '
+            'in her own skin. "Look here," he snapped, forty miles from the station.'
+        )
+        ret = subprocess.run(
+            ["python3", str(ret_script), "retrieve", "--text", probe, "-k", "4", "--format", "json"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(ret.returncode, 0, ret.stderr)
+        data = json.loads(ret.stdout)
+        ids = {ex["id"] for ex in data["exemplars"]}
+        self.assertIn("EX24", ids, "Should retrieve English metaphor transcreation exemplar EX24")
+        self.assertTrue({"EX04", "EX17", "EX22"} & ids, "Should retrieve dialogue/satire trap exemplars")
+
+        # 3. Local approved block ingestion skips dirty blocks and ingests clean ones
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            en_p = tdp / "CH01_English.md"
+            fa_p = tdp / "CH01_Persian.md"
+            out_bank = tdp / "local.jsonl"
+            en_p.write_text(
+                "[CH01_P001]\nThe watchmaker was not without humor and quietly fixed the brass spring before sunrise.\n\n"
+                "[CH01_P002]\nThe clerk smelled smoke in the stairwell and heard someone calling his name through the dark.\n",
+                encoding="utf-8",
+            )
+            fa_p.write_text(
+                "[CH01_P001]\nساعت‌ساز آدمِ بی‌نمکی نبود و پیش از طلوع فنرِ برنجی را بی‌سروصدا جا انداخت.\n\n"
+                "[CH01_P002]\nکارمند بویِ دود را شنید و صدایِ او را می‌زند.\n",
+                encoding="utf-8",
+            )
+            ing = subprocess.run(
+                [
+                    "python3", str(ret_script), "ingest-approved",
+                    "--en", str(en_p), "--fa", str(fa_p),
+                    "--out", str(out_bank), "--pole", "kinetic",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(ing.returncode, 0, ing.stderr)
+            lines = [ln for ln in out_bank.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            self.assertEqual(len(lines), 1, "Only clean CH01_P001 should be ingested; dirty CH01_P002 skipped")
+            self.assertEqual(json.loads(lines[0])["id"], "LOCAL_CH01_P001")
+
+    def test_golden_20_benchmark_gold_vs_calqued_and_blind_pack(self) -> None:
+        bench_script = BMP_SCRIPTS / "score_benchmark.py"
+        gold_file = BMP_SCRIPTS.parent / "benchmark" / "reference_gold_fa.md"
+
+        # 1. Gold reference must score 100.0 / 100 with 0 errors, 0 warnings, 0 parity issues, 0 slop
+        res_gold = subprocess.run(
+            ["python3", str(bench_script), "score", str(gold_file), "--model-name", "Gold", "--json"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(res_gold.returncode, 0, res_gold.stderr)
+        g = json.loads(res_gold.stdout)
+        self.assertEqual(g["overall_score"], 100.0, f"Gold reference did not score 100: {g}")
+        self.assertEqual(g["hard_errors"], 0)
+        self.assertEqual(g["syntax_warnings"], 0)
+        self.assertEqual(g["parity_issues"], 0)
+        self.assertEqual(g["slop_hits"], 0)
+
+        # 2. Bad AI-calqued submission must be penalized, ranked below Gold, and anonymized cleanly in blind-pack
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            bad_file = tdp / "WeakAI.md"
+            bad_file.write_text(
+                "[BM04]\nاگر پل بسته شود فکر کرد. بویِ دود را شنید و صدایِ او را می‌زند.\n\n"
+                "[BM12]\nپاسگاه دوازده کیلومتر دورتر بود؛ این یک دژ نبود؛ بلکه یک اتاقک بود.\n\n"
+                "[BM19]\nحیاط الکتریکی بود و در پوستِ خودش راحت بود.\n",
+                encoding="utf-8",
+            )
+            res_bad = subprocess.run(
+                ["python3", str(bench_script), "score", str(bad_file), "--json"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(res_bad.returncode, 0, res_bad.stderr)
+            b = json.loads(res_bad.stdout)
+            self.assertLess(b["overall_score"], 20.0)
+            self.assertGreater(b["hard_errors"], 0)
+
+            lb_out = tdp / "leaderboard.md"
+            cmp_res = subprocess.run(
+                ["python3", str(bench_script), "compare", str(gold_file), str(bad_file), "--out", str(lb_out)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(cmp_res.returncode, 0, cmp_res.stderr)
+            self.assertIn("| 1 | **reference_gold_fa** | **100.0** |", lb_out.read_text(encoding="utf-8"))
+
+            blind_md = tdp / "blind.md"
+            blind_key = tdp / "key.json"
+            bl_res = subprocess.run(
+                [
+                    "python3", str(bench_script), "blind-pack",
+                    str(gold_file), str(bad_file),
+                    "--out", str(blind_md), "--key-out", str(blind_key), "--seed", "7",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(bl_res.returncode, 0, bl_res.stderr)
+            blind_txt = blind_md.read_text(encoding="utf-8")
+            self.assertNotIn("reference_gold_fa", blind_txt)
+            self.assertNotIn("WeakAI", blind_txt)
+            key_data = json.loads(blind_key.read_text(encoding="utf-8"))
+            self.assertEqual(len(key_data), 20)
+            self.assertEqual(set(key_data["BM01"].values()), {"reference_gold_fa", "WeakAI"})
+
+    def test_chapter_orchestrator_lifecycle_and_freeze_guard(self) -> None:
+        orch = BMP_SCRIPTS / "chapter_orchestrator.py"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "SampleBook"
+            # 1. init-book
+            r_init = subprocess.run(
+                [
+                    "python3", str(orch), "init-book",
+                    "--project-root", str(root),
+                    "--title", "The Harbor Chronicle",
+                    "--author", "A. Author",
+                    "--pole", "kinetic",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_init.returncode, 0, r_init.stderr)
+            self.assertTrue((root / "Editorial Archive" / "Production" / "book_profile.json").is_file())
+            self.assertTrue((root / "Editorial Archive" / "Production" / "freeze_manifest.json").is_file())
+
+            # Populate glossary + EN/FA chapters
+            (root / "Editorial Archive" / "Introduction and Notes" / "Master Glossary.md").write_text(
+                "# Master Glossary\n\n- **Harbor Master**: رئیسِ بندر\n- **Unrelated Term**: واژهٔ بی‌ربط\n",
+                encoding="utf-8",
+            )
+            en_path = root / "Editorial Archive" / "Chapter Drafts" / "CH01_English.md"
+            fa_path = root / "Editorial Archive" / "Chapter Drafts" / "CH01_Persian.md"
+            en_path.write_text(
+                '[CH01_P001]\nThe Harbor Master was not without humor. "Look here," he snapped.\n\n'
+                "[CH01_P002]\nAt midnight they dusted him off and left him at the station.\n",
+                encoding="utf-8",
+            )
+            # First write a dirty FA draft (contains broken complex predicate error) to test freeze refusal
+            fa_path.write_text(
+                "[CH01_P001]\nرئیسِ بندر آدمِ بی‌نمکی نبود و صدایِ او را می‌زند.\n\n"
+                "[CH01_P002]\nنیمه‌شب گردوخاکش را تکاندند و در ایستگاه رهایش کردند.\n",
+                encoding="utf-8",
+            )
+
+            # 2. prepare-slice matches Harbor Master (and excludes Unrelated Term) + pulls exemplars
+            r_prep = subprocess.run(
+                ["python3", str(orch), "prepare-slice", "--project-root", str(root), "--chapter", "CH01", "-k", "3"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_prep.returncode, 0, r_prep.stderr)
+            brief_txt = (root / "Editorial Archive" / "Production" / "Briefs" / "CH01_brief.md").read_text(encoding="utf-8")
+            self.assertIn("Harbor Master -> رئیسِ بندر", brief_txt)
+            self.assertNotIn("Unrelated Term", brief_txt)
+            self.assertIn("Dynamic Chapter Style Exemplars", brief_txt)
+
+            # 3. freeze MUST refuse dirty CH01_P001
+            r_refuse = subprocess.run(
+                ["python3", str(orch), "freeze", "--project-root", str(root), "--chapter", "CH01"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(r_refuse.returncode, 0, "Freeze should refuse dirty block with audit_persian hard error")
+
+            # Fix CH01_P001 -> freeze succeeds & saves snapshot
+            fa_path.write_text(
+                "[CH01_P001]\nرئیسِ بندر آدمِ بی‌نمکی نبود و توپید: «اینجا را ببین.»\n\n"
+                "[CH01_P002]\nنیمه‌شب گردوخاکش را تکاندند و در ایستگاه رهایش کردند.\n",
+                encoding="utf-8",
+            )
+            r_freeze = subprocess.run(
+                ["python3", str(orch), "freeze", "--project-root", str(root), "--chapter", "CH01", "--note", "Approved"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_freeze.returncode, 0, r_freeze.stderr)
+            snaps = list((root / "Editorial Archive" / "Snapshots").glob("CH01_Persian_*.md"))
+            self.assertEqual(len(snaps), 1)
+
+            # 4. verify-freeze passes cleanly
+            r_vf_ok = subprocess.run(
+                ["python3", str(orch), "verify-freeze", "--project-root", str(root)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_vf_ok.returncode, 0, r_vf_ok.stdout)
+
+            # 5. Unauthorized edit to frozen block -> BOTH verify-freeze and run_all_gates catch it!
+            fa_path.write_text(
+                "[CH01_P001]\nرئیسِ بندر تغییرِ غیرمجاز کرد.\n\n"
+                "[CH01_P002]\nنیمه‌شب گردوخاکش را تکاندند و در ایستگاه رهایش کردند.\n",
+                encoding="utf-8",
+            )
+            r_vf_bad = subprocess.run(
+                ["python3", str(orch), "verify-freeze", "--project-root", str(root)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(r_vf_bad.returncode, 0)
+            self.assertIn("MODIFIED_FROZEN_BLOCK", r_vf_bad.stdout)
+
+            r_gates = subprocess.run(
+                ["python3", str(BMP_SCRIPTS / "run_all_gates.py"), "--project-root", str(root), "--draft-only"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(r_gates.returncode, 0, "run_all_gates.py must fail when a frozen block was modified")
+
+            # 6. Deliberate unfreeze restores clean verify-freeze + status dashboard works
+            r_un = subprocess.run(
+                [
+                    "python3", str(orch), "unfreeze",
+                    "--project-root", str(root), "--chapter", "CH01",
+                    "--blocks", "CH01_P001", "--reason", "deliberate revision",
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_un.returncode, 0, r_un.stderr)
+            r_vf_after = subprocess.run(
+                ["python3", str(orch), "verify-freeze", "--project-root", str(root)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_vf_after.returncode, 0, r_vf_after.stdout)
+
+            r_stat = subprocess.run(
+                ["python3", str(orch), "status", "--project-root", str(root)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(r_stat.returncode, 0, r_stat.stderr)
+            self.assertIn("The Harbor Chronicle", r_stat.stdout)
+            self.assertIn("1/2", r_stat.stdout)
 
 
 if __name__ == "__main__":

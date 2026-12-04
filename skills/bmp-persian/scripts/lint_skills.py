@@ -29,6 +29,9 @@ TARGET_SCRIPTS = [
     SKILLS_ROOT / "bmp-persian" / "scripts" / "audit_chapters_template.py",
     SKILLS_ROOT / "bmp-persian" / "scripts" / "verify_release.py",
     SKILLS_ROOT / "bmp-persian" / "scripts" / "run_all_gates.py",
+    SKILLS_ROOT / "bmp-persian" / "scripts" / "retrieve_exemplars.py",
+    SKILLS_ROOT / "bmp-persian" / "scripts" / "score_benchmark.py",
+    SKILLS_ROOT / "bmp-persian" / "scripts" / "chapter_orchestrator.py",
     SKILLS_ROOT / "bmp-persian" / "scripts" / "test_audit_suite.py",
     SKILLS_ROOT / "avoid-ai-writing" / "scripts" / "scan_slop.py",
 ]
