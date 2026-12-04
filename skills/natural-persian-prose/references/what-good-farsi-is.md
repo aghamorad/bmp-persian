@@ -34,10 +34,9 @@ Good Persian is **not** "English without banned words." If you merely delete `ت
 - **Resumptive pronouns in `که` clauses:** Never leave English-style dangling prepositions; write `خانه‌ای که **در آن** زندگی می‌کرد` and `کسی که **با او** حرف زدم`.
 - **Cause/condition before result & drop redundant `یک`/possessives:** Lead with `اگر` / `چون` (`اگر واجب نیست، زنگ نزن`), keep predicate nouns bare (`معلم است`, not `یک معلم است`), and drop obvious body-part possessives (`دست در جیب کرد`, `سر تکان داد`).
 - **Three-way passive conversion:** Replace `توسطِ` passives with (1) active named actor (`اشتازی جذبش کرد`), (2) impersonal 3rd-person plural (`دستگیرش کردند`), or (3) agentless `شدن` (`در بسته شد`).
-- **High-craft literary syntax & rhythm (Mehdi Sahabi calibration):**
-  - Prefer past-participle absolutes (`هنوز شمع را خاموش نکرده، ...`) over clunky `به‌محضِ اینکه ...`, and chain finite verbs (`در چای می‌خیساند و به من می‌داد`) over nominalized `پس از ...نِ` fog.
-  - Apply **heavy-NP shift** judiciously: keep short complements strictly before the finite verb (SOV), while allowing a heavy complement with a 15+ word `که`-clause to follow the verb (`در شگفت می‌شدم از تاریکیِ پیرامونم، که...`), and slide wedged mid-clause parentheticals `(...)` to the post-verbal breathing slot.
-  - Drop mechanical `و` between rapid action/suspense verbs (`محکم به شیشه‌ها کوبید، صدا زد؛ کسی در را باز نکرد.`), use idiomatic Persian contrast (`بیش از آنکه X باشد، Y است`) over `نه X، بلکه Y`, and let dialogue breathe with natural Iranian modal particles (`شنبه است دیگر!`, `یک کمی می‌شناسمش`, `کم مانده بود...`).
+- **Two-pole literary Persian compass (Najaf Daryabandari's *Ragtime* ↔ Mehdi Sahabi's *Proust*):**
+  - *Daryabandari pole (crisp, ironic, modern fiction)*: Trade stiff English abstractions for atomic Persian verbs and living idioms (`not without charm` → `آدمِ بی‌نمکی نبود`, `became voluble` → `به حرف افتاد`, `flew off` → `پرید و رفت`, `see what he could do` → `ببیند چه کاری از دستش ساخته است`), use enclitic speed (`تمیزش کردند و به هتلش رساندندش`), and let dialogue shift naturally into character-calibrated spoken Persian behind pre-posed `گفت` / `پرسید` while narration snaps cleanly back to standard Persian.
+  - *Sahabi pole (dense, multi-clause literary prose)*: Prefer past-participle absolutes (`هنوز شمع را خاموش نکرده، ...`), chain finite verbs (`در چای می‌خیساند و به من می‌داد`), allow heavy-NP shift only for 15+ word `که`-heavy complements (`در شگفت می‌شدم از تاریکیِ پیرامونم، که...`), slide mid-clause parentheticals `(...)` to the post-verbal breathing slot, drop mechanical `و` in rapid suspense (`محکم به شیشه‌ها کوبید، صدا زد؛ کسی در را باز نکرد.`), and prefer `بیش از آنکه X باشد، Y است` over `نه X، بلکه Y`.
 
 ---
 

@@ -99,6 +99,17 @@ class TestPersianSyntaxAndComplexPredicateDetectors(unittest.TestCase):
         self.assertEqual(hard, [])
         self.assertEqual(syn, [])
 
+    def test_daryabandari_ragtime_zero_false_positives(self) -> None:
+        darya = (
+            "سالِ ۱۹۰۲، در نیوروشلِ نیویورک، پدر روی تاجِ سربالاییِ خیابانِ برادویو یک خانه ساخت. "
+            "رسم این‌جور بود، و مردم این‌جور زندگی می‌کردند. روی خبرها سرپوش می‌گذاشتند. "
+            "هودینی به حرف افتاد. آدمِ بی‌نمکی نبود. گفت: خداحافظ پسرجان، و دستش را دراز کرد. "
+            "پسرک گفت: دوک رو خبردار کن. و دوید و رفت."
+        )
+        hard, syn = ap.scan_block_rules(darya)
+        self.assertEqual(hard, [])
+        self.assertEqual(syn, [])
+
 
 class TestBMPBookPipelineGates(unittest.TestCase):
     def _build_temp_book(self, tmpdir: Path, en_blocks: str, fa_blocks: str, profile: dict | None = None) -> Path:
