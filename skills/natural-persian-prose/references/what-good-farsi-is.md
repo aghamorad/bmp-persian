@@ -1,6 +1,6 @@
 # What Good Persian (Farsi) Looks Like — A Practical Guide & Field Clinic
 
-> Synthesized from Dariush Ashouri and Mehdi Sahabi's prose standards, literary-translation forensics, academic seminar production, and Typst/OpenXML bilingual typesetting rules.
+> Synthesized from Morad's prose craft (`moradsvoice`), BMP translation forensics (`persian-writing`), Dariush Ashouri and Mehdi Sahabi's prose standards, academic seminar production, and Typst/OpenXML bilingual typesetting rules.
 
 ---
 

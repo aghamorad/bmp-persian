@@ -1,13 +1,13 @@
-# English-to-Persian Translation Skill
+# BMP Persian
 
-An open-source, tool-neutral **English-to-Persian Translation Skill** (and companion writing, RTL typesetting, UI design, and accessibility skills) for AI agents including Claude Code, Codex, Gemini/Antigravity, OpenCode, Cursor, and Hermes.
+An open-source, tool-neutral **Benign Monster Press (BMP) English-to-Persian Translation Skill Suite** (and companion Persian prose, RTL typesetting, de-AI auditing, UI design, and accessibility skills) for AI agents including Claude Code, Codex, Gemini/Antigravity, OpenCode, Cursor, and Hermes.
 
-Built to eliminate stiff "translationese" (`بویِ ترجمه`), broken English word order, and mangled right-to-left (`RTL`) typography — and bundled with companion skills for clean book publishing, de-AI prose editing, anti-slop UI design, and senior-friendly ergonomics.
+Built to eliminate stiff "translationese" (`بویِ ترجمه`), English SVO syntax leaks, agent instruction bloat, and mangled right-to-left (`RTL`) typography—with a lean progressive-disclosure 5-phase book pipeline, deterministic Python syntax & parity gates, and an automated 16-test regression harness.
 
 ## Included Skills
 
-1. **`persian-translation`** — Publication-grade English-to-Persian translation combining source fidelity, sentence-boundary reconfiguration, strict **SOV** (*Subject–Object–Verb*) clause architecture, seven EN→FA morphosyntactic rules, bottom-of-page footnote relocation for unfamiliar acronyms, and **RTL/BiDi typesetting rules** for Typst, Word (`.docx`), and EPUB 3.
-2. **`natural-persian-prose`** — Idiomatic, calque-free Persian writing and editing, complete with `scripts/audit_persian.py` (a zero-dependency linter checking Unicode purity, Persian punctuation, ZWNJ half-spaces, calques, and syntax slips).
+1. **`bmp-persian`** — The coalesced, contradiction-free **5-phase Benign Monster Press Persian book translation pipeline**: progressive-disclosure phase sheets (`01` Setup & `book_profile.json` → `02` Persian SOV Syntax, Voice & False-Friend Traps → `03` Multi-Role Adversarial Slice Review & Selective Freeze → `04` Typst/DOCX/EPUB Release & PDF Text-Layer Hygiene) plus deterministic `scripts/run_all_gates.py`, `audit_chapters_template.py`, `verify_release.py`, `lint_skills.py`, and `test_audit_suite.py`.
+2. **`natural-persian-prose`** — Canonical idiomatic, calque-free Persian syntax, morphosyntax, orthography, and BiDi craft, powered by `scripts/audit_persian.py` (a zero-dependency linter catching Unicode/ZWNJ errors, calques, broken complex predicates, false indirect-speech colons, post-verbal English tails, stranded double-`که` chains, orphaned `را`, and AI-slop pivots).
 3. **`book-production`** — Print-ready PDF (Typst) and reflowable EPUB 3 (`pandoc`) book builder supporting **both Persian/RTL and English/LTR** (`binding: right`, Persian folio & footnote numerals, BiDi `#en(...)` wrapper, right-to-left EPUB progression).
 4. **`avoid-ai-writing`** — Bilingual English + Persian structural AI-slop auditor and rewriter (`scripts/scan_slop.py`, `detector/`), preserving human sentence spines and scholarly/literary cadence.
 5. **`anti-slop-design`** — Art direction, layout geometry, edge-case hardening (`break-ui`), mobile touch rules, and `scripts/scan_ui_slop.py`.
@@ -19,8 +19,8 @@ Built to eliminate stiff "translationese" (`بویِ ترجمه`), broken Englis
 
 ### Option 1: Install across detected AI agent stores
 ```bash
-git clone https://github.com/aghamorad/english-to-persian-translation-skill.git
-cd english-to-persian-translation-skill
+git clone https://github.com/aghamorad/bmp-persian.git
+cd bmp-persian
 chmod +x install.sh
 ./install.sh
 ```
@@ -37,16 +37,19 @@ Copy any folder under `skills/` (each has a self-contained `SKILL.md` with `name
 ## Included Deterministic Tools (Zero Extra Setup)
 
 ```bash
-# 1. Audit Persian prose or translations for calques, script leaks, ZWNJ, and syntax traps
-python3 skills/natural-persian-prose/scripts/audit_persian.py path/to/persian.md --strict
+# 1. Run the BMP Persian 3-gate auditor on a book project (manuscript + Persian syntax + AI-slop + release)
+python3 skills/bmp-persian/scripts/run_all_gates.py --project-root "<book-dir>" --draft-only -v
 
-# 2. Scan English or Persian prose for structural AI-slop patterns
+# 2. Self-lint skills, verify byte budgets/links/privacy, and run all 16 regression tests
+python3 skills/bmp-persian/scripts/lint_skills.py
+
+# 3. Audit any standalone Persian file or folder for calques, script leaks, ZWNJ, and SOV syntax traps
+python3 skills/natural-persian-prose/scripts/audit_persian.py path/to/persian.md --strict -v
+
+# 4. Scan English or Persian prose for structural AI-slop patterns
 python3 skills/avoid-ai-writing/scripts/scan_slop.py path/to/draft.md --lang auto --context academic
 
-# 3. Scan a UI codebase for generic AI-template slop
-python3 skills/anti-slop-design/scripts/scan_ui_slop.py path/to/app-src
-
-# 4. Build an RTL Persian (or LTR English) print PDF + EPUB 3
+# 5. Build an RTL Persian (or LTR English) print PDF + EPUB 3
 #    Requires Typst >= 0.15 and Pandoc >= 3.2
 python3 skills/book-production/scripts/build.py --project examples/persian-translation-and-typesetting
 ```
@@ -76,6 +79,6 @@ For cross-platform open-source builds (macOS, Linux, Windows), install free Goog
 
 ## Credits & License
 
-- Curated and authored by **Morad Moazami** ([`@aghamorad`](https://github.com/aghamorad)).
+- Curated and authored by **Morad Moazami** ([`@aghamorad`](https://github.com/aghamorad)) for **Benign Monster Press** (`نشرِ هیولایِ خوش‌خیم`).
 - `skills/avoid-ai-writing` incorporates and adapts MIT-licensed work recorded in `skills/avoid-ai-writing/UPSTREAM.json` and `skills/avoid-ai-writing/LICENSE`.
 - Released under the [MIT License](LICENSE).
