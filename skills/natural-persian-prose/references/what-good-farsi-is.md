@@ -34,6 +34,10 @@ Good Persian is **not** "English without banned words." If you merely delete `ت
 - **Resumptive pronouns in `که` clauses:** Never leave English-style dangling prepositions; write `خانه‌ای که **در آن** زندگی می‌کرد` and `کسی که **با او** حرف زدم`.
 - **Cause/condition before result & drop redundant `یک`/possessives:** Lead with `اگر` / `چون` (`اگر واجب نیست، زنگ نزن`), keep predicate nouns bare (`معلم است`, not `یک معلم است`), and drop obvious body-part possessives (`دست در جیب کرد`, `سر تکان داد`).
 - **Three-way passive conversion:** Replace `توسطِ` passives with (1) active named actor (`اشتازی جذبش کرد`), (2) impersonal 3rd-person plural (`دستگیرش کردند`), or (3) agentless `شدن` (`در بسته شد`).
+- **High-craft literary syntax & rhythm (Mehdi Sahabi calibration):**
+  - Prefer past-participle absolutes (`هنوز شمع را خاموش نکرده، ...`) over clunky `به‌محضِ اینکه ...`, and chain finite verbs (`در چای می‌خیساند و به من می‌داد`) over nominalized `پس از ...نِ` fog.
+  - Apply **heavy-NP shift** judiciously: keep short complements strictly before the finite verb (SOV), while allowing a heavy complement with a 15+ word `که`-clause to follow the verb (`در شگفت می‌شدم از تاریکیِ پیرامونم، که...`), and slide wedged mid-clause parentheticals `(...)` to the post-verbal breathing slot.
+  - Drop mechanical `و` between rapid action/suspense verbs (`محکم به شیشه‌ها کوبید، صدا زد؛ کسی در را باز نکرد.`), use idiomatic Persian contrast (`بیش از آنکه X باشد، Y است`) over `نه X، بلکه Y`, and let dialogue breathe with natural Iranian modal particles (`شنبه است دیگر!`, `یک کمی می‌شناسمش`, `کم مانده بود...`).
 
 ---
 
