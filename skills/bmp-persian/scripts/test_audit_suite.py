@@ -76,8 +76,10 @@ class TestPersianSyntaxAndComplexPredicateDetectors(unittest.TestCase):
     def test_stranded_double_ke_caught_and_single_ke_spared(self) -> None:
         bad = "این کتاب، که نخستین رمانِ او بود که به هلندی چاپ شد، مهم است."
         good = "این کتاب، که نخستین رمانِ منتشرشدهٔ او به زبانِ هلندی بود، اهمیتِ فراوانی دارد."
+        sahabi_coord = "در شگفت می‌شدم از تاریکیِ پیرامونم، که برای چشمانم خوب و آرام‌بخش بود، اما شاید بیشتر برای ذهنم که تاریکی را چیزی بی‌دلیل می‌یافت."
         self.assertIn("stranded_double_ke", self._syntax_rules(bad))
         self.assertNotIn("stranded_double_ke", self._syntax_rules(good))
+        self.assertNotIn("stranded_double_ke", self._syntax_rules(sahabi_coord))
 
     def test_orphaned_ra_inanimate_plural_and_clitic_calques(self) -> None:
         self.assertIn("orphaned_ra_coord", self._syntax_rules("این را مستقیم تویِ چشم‌هایش زل می‌زنی و می‌گویی."))

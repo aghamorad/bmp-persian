@@ -26,6 +26,12 @@ Removing banned words (`توسطِ`, `می‌باشد`) is **not enough**. A sen
     - Drop obvious stacked `-ش` suffixes on body parts (`دست در جیب کرد`).
     - Convert `توسطِ` passives in priority order: **(1) Active actor** (`اشتازی جذبش کرد`) → **(2) Impersonal 3rd-person plural** (`دستگیرش کردند`) → **(3) Agentless `شدن`** (`در بسته شد`).
 11. **Organic biographical/age flow & clean Ezafe**: Weave choppy English age tags smoothly (`در سالِ ۱۹۵۹، در شصت‌سالگی، درگذشت`, not `درگذشت. شصت سال داشت.`), untangle stacked triple-ezafes, avoid non-spatial `جایی که` calques for English metaphorical *where*, and avoid `، در حالی که ...` participial wedges where `و` / `با` / `بی‌آنکه` flows naturally.
+12. **High-Craft Literary Syntax Moves (Calibrated on Mehdi Sahabi's Proust)**:
+    - **Past-participle absolutes over clunky time clauses**: Prefer crisp `هنوز شمع را خاموش نکرده، ...` over wooden `به‌محضِ اینکه شمعِ من خاموش می‌شد`.
+    - **Chained finite verbs over nominalized `پس از ...نِ` fog**: Render *offered it after dipping it* as chained Persian finite verbs (`در چای می‌خیساند و به من می‌داد`), never `پس از خیساندنِ آن تعارف می‌کرد`.
+    - **Heavy-NP shift (`پس‌فکنیِ گروهِ سنگین`)**: Short complements MUST stay pre-verbal (strict SOV), **but** when a complement carries a long 15+ word trailing `که` relative clause, literary Persian may place that heavy complement *after* the finite verb (`در شگفت می‌شدم از تاریکیِ پیرامونم، که برای چشمانم خوب و آرام‌بخش بود...`) instead of burying the main verb 30 words down.
+    - **Parenthetical de-congestion in SOV**: When the source wedges a long `(...)` parenthetical inside a nested relative clause, keep 1:1 `(...)` parity by sliding it cleanly to the post-verbal breathing slot at the end of the clause rather than choking the pre-verbal spine.
+    - **Narrator vs. spoken-dialogue contrast**: Even inside elevated literary prose, let spoken dialogue breathe with natural Iranian idioms and rhythm (`یک کمی می‌شناسمش`, `خیلی همّت به خرج می‌دهید`, `نمی‌شود دو دقیقه جدی حرف زد`) behind crisp pre-posed `گفت:` / `و رو به ...:` tags.
 
 ---
 

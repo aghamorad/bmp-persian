@@ -304,8 +304,8 @@ SYNTAX_AND_SLOP_WARNINGS: list[tuple[str, re.Pattern[str], str]] = [
     ),
     (
         "stranded_double_ke",
-        re.compile(r"،\s*که\s+[^.؟!؛\n]{5,90}\s+که\s+"),
-        "Nested double-«که» inside a non-restrictive clause; verify the first subject closes its own verb cleanly.",
+        re.compile(r"،\s*که\s+(?:(?!،\s*(?:اما|ولی)\b)[^.؟!؛\n]){5,90}\s+که\s+"),
+        "Nested double-«که» inside an unclosed non-restrictive clause; verify the first subject closes its own verb cleanly.",
     ),
     (
         "inanimate_plural_verb",
