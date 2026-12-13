@@ -252,11 +252,12 @@ def find_prose_dashes(text: str) -> list[tuple[int, str]]:
     """
     hits = []
     for idx, line in enumerate(text.splitlines(), 1):
-        # Skip pure markdown headings or horizontal rules
+        # Skip pure markdown headings, horizontal rules, or markdown table separator rows
         stripped = line.strip()
-        if stripped.startswith("#") or stripped in ("---", "***"):
+        if stripped.startswith("#") or stripped in ("---", "***") or re.match(r"^\|[\s:|-]+\|$", stripped):
             continue
-        for m in re.finditer(r"(?:\u2014|\s\u2013\s|--)", line):
+        prose_line = re.sub(r"`[^`\n]+`", lambda m: " " * len(m.group(0)), line)
+        for m in re.finditer(r"(?:\u2014|\s\u2013\s|--)", prose_line):
             # Skip date/numeric ranges with spaced en-dash like 'Dec 28, 2026 – Feb 15, 2027' or '7 Dey – 26 Bahman'
             if m.group(0) == " \u2013 ":
                 before = line[max(0, m.start() - 12) : m.start()]
