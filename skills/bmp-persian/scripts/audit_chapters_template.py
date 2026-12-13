@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Canonical BMP Persian unified book auditor (book-agnostic, syntax-integrated).
+"""Canonical BMP unified book auditor (book-agnostic, syntax-integrated).
 
 Imports shared Persian orthography, calque, and SOV syntax rules directly from
-natural-persian-prose/scripts/audit_persian.py and adds full book-level gates:
+natural-persian-prose/scripts/audit_persian.py and adds
+full BMP book-level deterministic gates:
   - 1:1 block/ID parity, prompt-residue/placeholder ban
   - Book-profile-driven prose classification, calendar policy, proper-noun drift & exceptions
   - Balanced delimiter parity for (), [], «» (after stripping balanced #en[...] and {{FN_FA:...}})
   - Clause-aligned em-dash, bracket, parenthesis & exclamation parity
   - Sliding-window (3-block) length-ratio completeness (< 0.72) & short-block anti-compression
   - Bilingual head-shake parity, imperial unit fidelity, Gregorian-year lock
-  - Adjacent, non-adjacent (5-word), and page-turn seam (4-7 word) duplicate detection
+  - Adjacent, non-adjacent (5-word), and page-turn seam (4-word) duplicate detection
   - Exact lexical anchor-level {{FN_FA:...}} validation
   - Full Persian SOV syntax & AI-slop leak reporting (--strict-syntax turns warnings into failures)
 """
@@ -541,9 +542,10 @@ def main() -> None:
             continue
         app_txt = app_path.read_text(encoding="utf-8")
         scan_app = app_txt.split("## ۶. استثناهایِ بافتاری")[0] if "## ۶. استثناهایِ بافتاری" in app_txt else app_txt
-        app_ortho = check_orthography_and_punctuation(scan_app, check_tashdid=profile.get("check_tashdid", True))
+        is_en_app = len(re.findall(r"[A-Za-z]", scan_app)) > len(re.findall(r"[\u0600-\u06FF]", scan_app)) * 1.5
+        app_ortho = [] if is_en_app else check_orthography_and_punctuation(scan_app, check_tashdid=profile.get("check_tashdid", True))
         app_bad = check_bad_scripts(app_txt)
-        app_hard, app_syn = ap.scan_block_rules(scan_app, include_errors=False, include_calques=True, include_syntax=True)
+        app_hard, app_syn = ([], []) if is_en_app else ap.scan_block_rules(scan_app, include_errors=False, include_calques=True, include_syntax=True)
         app_pipes = [ln for ln in scan_app.splitlines() if ln.strip().startswith("|") and ln.strip().endswith("|")]
         v_app = len(app_ortho) + len(app_bad) + len(app_hard) + (1 if app_pipes else 0)
         total_violations += v_app

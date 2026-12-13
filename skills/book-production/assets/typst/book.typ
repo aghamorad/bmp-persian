@@ -267,3 +267,6 @@
 
 // — Back matter (continues Arabic folios) —
 #include "back.typ"
+
+#show align.where(alignment: center): set par(justify: false, first-line-indent: 0pt)
+#show figure: set block(above: 1.5em, below: 2.35em)

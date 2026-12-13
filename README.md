@@ -2,7 +2,7 @@
 
 An open-source, tool-neutral **Benign Monster Press (BMP) English-to-Persian Translation Skill Suite** (and companion Persian prose, RTL typesetting, de-AI auditing, UI design, and accessibility skills) for AI agents including Claude Code, Codex, Gemini/Antigravity, OpenCode, Cursor, and Hermes.
 
-Built to eliminate stiff "translationese" (`بویِ ترجمه`), English SVO syntax leaks, agent instruction bloat, and mangled right-to-left (`RTL`) typography—with a lean progressive-disclosure 5-phase book pipeline, a Three-Pole Literary Persian Compass (Kinetic Narrative, Layered Periodic, Deadpan Satire), dynamic per-chapter exemplar retrieval, a 20-passage EN→FA model benchmark + blind-review generator, a SHA-256 selective-freeze chapter orchestrator, deterministic Python syntax & parity gates, and an automated 21-test regression harness.
+Built to eliminate stiff "translationese" (`بویِ ترجمه`), English SVO syntax leaks, agent instruction bloat, and mangled right-to-left (`RTL`) typography—with a lean progressive-disclosure 5-phase book pipeline, a Three-Pole Literary Persian Compass (Kinetic Narrative, Layered Periodic, Deadpan Satire), dynamic per-chapter exemplar retrieval, a 20-passage EN→FA model benchmark + blind-review generator, a SHA-256 selective-freeze chapter orchestrator, deterministic Python syntax & parity gates, and an automated 25-test regression harness.
 
 ## Included Skills
 
@@ -10,7 +10,7 @@ Built to eliminate stiff "translationese" (`بویِ ترجمه`), English SVO s
    - **`exemplars/style_exemplars.jsonl` + `scripts/retrieve_exemplars.py`**: 24 validated master-calibrated parallel exemplars + dynamic English-trap detector that injects only the top-K relevant exemplars into each chapter brief (and mines approved local book blocks via `ingest-approved`).
    - **`benchmark/golden_20_en.jsonl` + `scripts/score_benchmark.py`**: 20-passage EN→FA literary stress test, `0–100` deterministic model leaderboard scorer, and randomized `blind-pack` generator for unbiased voice comparison.
    - **`scripts/chapter_orchestrator.py`**: Deterministic state machine (`init-book`, `prepare-slice`, `gate`, `freeze`, `verify-freeze`, `unfreeze`, `status`) enforcing SHA-256 block-level selective freeze inside `freeze_manifest.json`.
-   - **Core gates**: `scripts/run_all_gates.py`, `audit_chapters_template.py`, `verify_release.py`, `lint_skills.py`, and `test_audit_suite.py` (21 tests).
+   - **Core gates**: `scripts/run_all_gates.py`, `audit_chapters_template.py`, `verify_release.py`, `lint_skills.py`, and `test_audit_suite.py` (25 tests).
 2. **`natural-persian-prose`** — Canonical idiomatic, calque-free Persian syntax, morphosyntax, orthography, and BiDi craft, powered by `scripts/audit_persian.py` (a zero-dependency linter catching Unicode/ZWNJ errors, calques, broken complex predicates, false indirect-speech colons, post-verbal English tails, stranded double-`که` chains, orphaned `را`, and AI-slop pivots).
 3. **`book-production`** — Print-ready PDF (Typst) and reflowable EPUB 3 (`pandoc`) book builder supporting **both Persian/RTL and English/LTR** (`binding: right`, Persian folio & footnote numerals, BiDi `#en(...)` wrapper, right-to-left EPUB progression).
 4. **`avoid-ai-writing`** — Bilingual English + Persian structural AI-slop auditor and rewriter (`scripts/scan_slop.py`, `detector/`), preserving human sentence spines and scholarly/literary cadence.
@@ -56,7 +56,7 @@ python3 skills/bmp-persian/scripts/chapter_orchestrator.py status --project-root
 python3 skills/bmp-persian/scripts/score_benchmark.py compare model_a.md model_b.md
 python3 skills/bmp-persian/scripts/score_benchmark.py blind-pack model_a.md model_b.md --out blind.md --key-out key.json
 
-# 5. Self-lint skills, verify byte budgets/links/privacy, and run all 21 regression tests
+# 5. Self-lint skills, verify byte budgets/links/privacy, and run all 25 regression tests
 python3 skills/bmp-persian/scripts/lint_skills.py
 
 # 6. Audit any standalone Persian file or folder for calques, script leaks, ZWNJ, and SOV syntax traps
@@ -95,6 +95,6 @@ For cross-platform open-source builds (macOS, Linux, Windows), install free Goog
 
 ## Credits & License
 
-- Curated and authored by **Morad Moazami** ([`@aghamorad`](https://github.com/aghamorad)) for **Benign Monster Press** (`نشرِ هیولایِ خوش‌خیم`).
+- Curated and authored by **Morad Moazami** ([`@aghamorad`](https://github.com/aghamorad)) for **Benign Monster Press** (`هیولایِ خوش‌خیم`).
 - `skills/avoid-ai-writing` incorporates and adapts MIT-licensed work recorded in `skills/avoid-ai-writing/UPSTREAM.json` and `skills/avoid-ai-writing/LICENSE`.
 - Released under the [MIT License](LICENSE).

@@ -30,7 +30,7 @@ Use `--iterate 1|2` to set the editing-pass ceiling. `--iterate 1` allows the in
 
 An optional **voice profile** (casual / professional / technical / warm / blunt) sets how the prose should sound, independent of the audience context profile.
 
-The [glossary](GLOSSARY.md) defines the terms these docs use: word tiers, severity tiers, modes, profiles, and detector options.
+The glossary (`GLOSSARY.md`) defines the terms these docs use: word tiers, severity tiers, modes, profiles, and detector options.
 
 ## Table of contents
 - [Quick demo](#quick-demo)
@@ -100,7 +100,7 @@ A one-shot "make this sound human" prompt catches the obvious stuff. This skill 
 
 Use the plugin install below or clone the repository into your agent's skills directory. Keep `SKILL.md` with `references/patterns.md`: the entry file loads the catalog before auditing. The bundled `scripts/`, `detector/`, and `examples/` provide optional mechanical verification.
 
-For a single-file rules field, use [`dist/avoid-ai-writing.md`](./dist/avoid-ai-writing.md) (about 138 KB). It includes every rule and profile, with manual fallbacks for commands unavailable outside the bundle. Some rules and instructions fields hold far less than that, so check the size limits under [Other agents](#other-agents) before pasting. Do not copy the slim entry file alone. Older installers that fetch only root `SKILL.md` omit its required reference; use a directory install instead.
+For a single-file rules field, use dist/avoid-ai-writing.md (`./dist/avoid-ai-writing.md`) (about 138 KB). It includes every rule and profile, with manual fallbacks for commands unavailable outside the bundle. Some rules and instructions fields hold far less than that, so check the size limits under [Other agents](#other-agents) before pasting. Do not copy the slim entry file alone. Older installers that fetch only root `SKILL.md` omit its required reference; use a directory install instead.
 
 ### Claude Code
 
@@ -176,7 +176,7 @@ curl -o .cursor/rules/avoid-ai-writing.mdc \
   https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/cursor-rules/avoid-ai-writing.mdc
 ```
 
-See [`cursor-rules/README.md`](./cursor-rules/README.md) for activation globs and trigger phrases. Functionally identical to the Claude Code skill — same tier vocabulary, same context profiles, same modes.
+See cursor-rules/README.md (`./cursor-rules/README.md`) for activation globs and trigger phrases. Functionally identical to the Claude Code skill — same tier vocabulary, same context profiles, same modes.
 
 ### Hermes
 
@@ -198,7 +198,7 @@ git clone https://github.com/conorbronsdon/avoid-ai-writing .agents/skills/avoid
 
 Published in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6a9b77b18b8881918efa9c1255868164); install it there for ChatGPT or Codex.
 
-The [plugin package](./OPENAI_PLUGIN.md) keeps the canonical `SKILL.md` as its editorial authority and provides seven focused Skills:
+The plugin package (`./OPENAI_PLUGIN.md`) keeps the canonical `SKILL.md` as its editorial authority and provides seven focused Skills:
 
 - `avoid-ai-writing` — uses the canonical audit and rewrite instructions
 - `avoid-ai-writing-router` — routes mixed and multi-stage requests
@@ -508,7 +508,7 @@ Top-level fields report `schemaVersion`, `threshold`, `context`, `sourceMode`, `
 
 `threshold` is the maximum number of deterministic findings allowed in **each**
 file. The shipped default is **6**. The
-[dated gate calibration](evals/gate-calibration/2026-10-15.md) records the measured
+dated gate calibration (`evals/gate-calibration/2026-10-15.md`) records the measured
 rejection counts, per-register limits and exact detector/corpus revision under
 the Action's `technical` + `rendered-markdown` settings. Set
 `threshold: "0"` explicitly when a project intentionally wants a strict
@@ -619,7 +619,7 @@ for review. A pass does not verify meaning; check facts and claims separately.
 See the [validator API](detector/README.md#validateoriginal-rewritten-options--result)
 for result fields, availability states, and the unchanged default gate.
 
-**Does it pass its own pass?** [`PROOF.md`](./PROOF.md) scores this repo's
+**Does it pass its own pass?** PROOF.md (`./PROOF.md`) scores this repo's
 documentation with this repo's detector and publishes the result, including two
 defects the scan found in our own work. `npm run self-scan` reproduces it, and
 CI fails when a document drifts past its budget.
@@ -656,7 +656,7 @@ time, while this skill rewrites whole passages as you draft.
 Paywalled guides (Chicago, APA, MLA, AP) have no machine-readable
 implementation here or in Vale, and won't get one here. Nothing in this repo
 could verify that a rewrite is Chicago-compliant, so claiming it would fail the
-same bar [`PROOF.md`](./PROOF.md) holds every other number to. Passing one of
+same bar PROOF.md (`./PROOF.md`) holds every other number to. Passing one of
 their names to `--style` bundles nothing; it falls back to the model's own
 knowledge, and `SKILL.md` instructs it to say so and to claim no compliance.
 That is an instruction rather than a checked rule, which is the point: there is
@@ -695,7 +695,7 @@ Community-maintained adaptations are linked here for discovery. Their authors ow
 - **[avoid-ai-writing-multilingual](https://github.com/jurigis/avoid-ai-writing-multilingual)** by [Jürgen Kraus](https://github.com/jurigis) — German (`SKILL-DE.md`), French (`SKILL-FR.md`), Italian (`SKILL-IT.md`), Romanian (`SKILL-RO.md`), and Swedish (`SKILL-SV.md`) adaptations, grounded in native-language research rather than translated from English.
 - **[evitar-escrita-ia](https://github.com/mariorabeloneto/evitar-escrita-ia)** by [Mário Rabelo Neto](https://github.com/mariorabeloneto) — European Portuguese adaptation with dialect and formal-register guidance. Its vocabulary tables are editorial hypotheses, not corpus measurements.
 
-Built an adaptation? See the [language adaptation guidance](CONTRIBUTING.md#language-adaptations), then open an issue with the language, dialect, maintainer, evidence, limitations, and link. We can link independent versions without taking over their maintenance.
+Built an adaptation? See the language adaptation guidance (`CONTRIBUTING.md#language-adaptations`), then open an issue with the language, dialect, maintainer, evidence, limitations, and link. We can link independent versions without taking over their maintenance.
 
 ---
 

@@ -84,7 +84,7 @@ const FidelityValidator = (() => {
     {
       code: 'rlhf-top1-collocation-chain',
       re: /\b(?:stepped\s+to\s+the\s+microphone\s+to\s+announce|elbows\s+flared\s+outward|rose\s+to\s+their\s+feet\s+in\s+silence\s+while\s+others\s+stayed\s+seated|reliably\s+handed\s+down\s+upon\s+him|in\s+a\s+perverse\s+institutional\s+sense|possessed\s+an\s+ounce\s+of\s+political\s+intelligence|fastest\s+way\s+to\s+deflate)\b/gi,
-      message: 'Retained top-1 RLHF collocation from AI draft. Replace with the author\'s authentic phrasing or lower-predictability human syntax.',
+      message: 'Retained top-1 RLHF collocation from AI draft. Replace with Morad\'s authentic phrasing or lower-predictability human syntax.',
     },
     {
       code: 'rlhf-meta-transition-template',

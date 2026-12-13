@@ -6,7 +6,7 @@ Combines structural and lexical signals from:
 - blader/humanizer v4.0.0 (ranked structural tells)
 - hardikpandya/stop-slop (false agency, throat-clearing, quotables)
 - 0xNyk/unmachined v0.5.1 (deterministic scoring + cross-item monoculture)
-- tropes.fyi + Persian structural anti-slop catalog
+- tropes.fyi + Morad's Persian structural anti-slop catalog
 
 Works in every harness without requiring Node.js.
 """
@@ -197,11 +197,11 @@ FA_CALQUES = [
     r"از طریقِ?",
     r"در راستایِ?",
     r"(?<![\u0600-\u06ff\u200c])و یا\b",
-    r"توسطِ?",
-    r"به‌طورِ?",
-    r"به‌صورتِ?",
-    r"به‌عنوانِ?",
-    r"به‌شکلِ?",
+    r"(?<![آ-ی\u200c])توسطِ?",
+    r"(?<![آا-ی\u200c])به‌طورِ?",
+    r"(?<![آا-ی\u200c])به‌صورتِ?",
+    r"(?<![آا-ی\u200c])به‌عنوانِ?",
+    r"(?<![آا-ی\u200c])به‌شکلِ?",
     r"ایفا می‌کند",
     r"برخوردار است",
     r"فراهم می‌آورد",

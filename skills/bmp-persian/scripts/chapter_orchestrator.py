@@ -9,9 +9,12 @@ Subcommands:
   init-book      Scaffold canonical BMP folders, book_profile.json & freeze_manifest.json
   prepare-slice  Build a lean Phase 2 drafting brief (chapter-matched exemplars + glossary + freeze guard)
   gate           Verify freeze integrity + run run_all_gates.py --draft-only & record status
+  record-review  Record SHA-256-bound Two-Brain review sign-off (blind-critic / bilingual-verify)
+  verify-reviews Fail if any prose chapter lacks up-to-date blind-critic + bilingual-verify sign-off
   freeze         SHA-256 lock verified blocks/chapters after audit_persian check + snapshot
   verify-freeze  Fail immediately if any frozen [BLOCK_ID] was modified or deleted
   unfreeze       Deliberately unlock specific blocks with an audit-log reason
+  compress-pdf   Create a crisp mobile/WhatsApp PDF (100% vector text untouched, large photos JPEG-compressed)
   status         Print an instant book-wide production dashboard for any agent/human
 """
 from __future__ import annotations
@@ -173,6 +176,13 @@ def cmd_init_book(args: argparse.Namespace) -> int:
             "locked_zwnj": ["اینجا", "آنجا", "بی‌آنکه", "همه‌چیز", "هیچ‌چیز", "به‌شدّت"],
             "banned_calques": [],
             "terminology_locks": {},
+            "contextual_transliteration_table": {
+                "transliterate": {},
+                "translate": {},
+                "transcreate": {},
+                "strip_foreign_gloss": [],
+            },
+            "phonetic_opacity_policy": "phonetic_with_footnote",
             "created_at": utc_now(),
         }
         pp.write_text(json.dumps(profile, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -252,7 +262,7 @@ def cmd_prepare_slice(args: argparse.Namespace) -> int:
     brief_lines = [
         f"# Phase 2 Drafting Brief — {args.chapter}",
         f"- **Source File:** `{en_path.name}` (`{len(en_blocks)}` blocks)",
-        f"- **Book Pole:** `{pole}` | **Calendar:** `{profile.get('calendar_policy', 'gregorian')}` | **Imperial Units:** `preserve`",
+        f"- **Book Pole:** `{pole}` | **Calendar:** `{profile.get('calendar_policy', 'gregorian')}` | **Imperial Units:** `preserve` | **Phonetic Opacity:** `{profile.get('phonetic_opacity_policy', 'phonetic_with_footnote')}`",
         "",
         "## Locked Glossary Terms Appearing in This Chapter",
     ]
@@ -261,6 +271,18 @@ def cmd_prepare_slice(args: argparse.Namespace) -> int:
             brief_lines.append(f"- {t}")
     else:
         brief_lines.append("- *(No Master Glossary terms matched in this chapter; log any new recurring names/terms before finishing.)*")
+
+    ct_table = profile.get("contextual_transliteration_table") or {}
+    if isinstance(ct_table, dict) and any(ct_table.get(k) for k in ("transliterate", "translate", "transcreate", "strip_foreign_gloss")):
+        brief_lines.extend(["", "## Contextual Transliteration & Slang Locks"])
+        for bucket in ("transliterate", "translate", "transcreate"):
+            items = ct_table.get(bucket) or {}
+            if isinstance(items, dict) and items:
+                pairs = ", ".join(f"`{k}` → `{v}`" for k, v in items.items())
+                brief_lines.append(f"- **{bucket.title()}:** {pairs}")
+        strips = ct_table.get("strip_foreign_gloss") or []
+        if strips:
+            brief_lines.append(f"- **Strip Foreign-Reader Glosses:** {', '.join(f'`{s}`' for s in strips)}")
 
     if frozen_ids:
         brief_lines.extend([
@@ -435,6 +457,130 @@ def cmd_unfreeze(args: argparse.Namespace) -> int:
     return 0
 
 
+NON_PROSE_SLUGS = ("FRONT_MATTER", "BIBLIOGRAPHY", "CREDITS", "INDEX", "NOTES", "GLOSSARY", "COLOPHON", "TOC")
+
+
+def is_prose_chapter(ch: str) -> bool:
+    u = ch.upper()
+    return not any(h in u for h in NON_PROSE_SLUGS)
+
+
+def hash_file_bytes(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def cmd_record_review(args: argparse.Namespace) -> int:
+    root = args.project_root.resolve()
+    fa_path = find_chapter_file(root, args.chapter, "Persian")
+    if not fa_path.is_file():
+        print(f"ERROR: Persian draft not found: {fa_path}", file=sys.stderr)
+        return 1
+    manifest = load_manifest(root)
+    ch_entry = manifest.setdefault("chapters", {}).setdefault(
+        args.chapter, {"status": "drafted", "frozen_blocks": {}, "last_gate_pass": None}
+    )
+    reviews = ch_entry.setdefault("reviews", {})
+    file_sha = hash_file_bytes(fa_path)
+    reviews[args.role] = {
+        "sha256": file_sha,
+        "at": utc_now(),
+        "note": args.note or "",
+    }
+    manifest.setdefault("history", []).append(
+        {"at": utc_now(), "action": f"record-review:{args.role}", "chapter": args.chapter, "note": args.note or ""}
+    )
+    save_manifest(root, manifest)
+    print(f"Recorded {args.role} sign-off for {args.chapter} (sha256={file_sha[:12]}).")
+    return 0
+
+
+def cmd_verify_reviews(args: argparse.Namespace) -> int:
+    root = args.project_root.resolve()
+    manifest = load_manifest(root)
+    drafts_dir = root / "Editorial Archive" / "Chapter Drafts"
+    if not drafts_dir.is_dir():
+        print("REVIEW VERIFY: PASS (no chapter drafts found)")
+        return 0
+    required_roles = ("blind-critic", "bilingual-verify")
+    missing: list[str] = []
+    checked = 0
+    for fa_path in sorted(drafts_dir.glob("*_Persian.md")):
+        ch = fa_path.name.replace("_Persian.md", "")
+        if args.chapter and ch != args.chapter:
+            continue
+        if not is_prose_chapter(ch):
+            continue
+        checked += 1
+        cur_sha = hash_file_bytes(fa_path)
+        reviews = manifest.get("chapters", {}).get(ch, {}).get("reviews", {})
+        for role in required_roles:
+            rec = reviews.get(role)
+            if not rec:
+                missing.append(f"MISSING_REVIEW: {ch} lacks `{role}` sign-off")
+            elif rec.get("sha256") != cur_sha:
+                missing.append(f"STALE_REVIEW: {ch} changed after `{role}` sign-off (re-verify & re-record)")
+    if missing:
+        print(f"REVIEW VERIFY: FAIL ({len(missing)} gap(s) across {checked} prose chapter(s)):")
+        for m in missing:
+            print(f"  - {m}")
+        return 1
+    print(f"REVIEW VERIFY: PASS ({checked} prose chapter(s) passed both blind-critic & bilingual-verify on current SHA-256)")
+    return 0
+
+
+def cmd_compress_pdf(args: argparse.Namespace) -> int:
+    src = args.input_pdf.resolve()
+    dst = args.output_pdf.resolve()
+    if not src.is_file():
+        print(f"ERROR: Source PDF not found: {src}", file=sys.stderr)
+        return 1
+    max_dim = int(args.max_dim)
+    quality = int(args.quality)
+    helper = (
+        "import io, os, shutil, subprocess, tempfile, pikepdf\n"
+        "from PIL import Image\n"
+        f"src = {str(src)!r}\n"
+        f"dst = {str(dst)!r}\n"
+        f"MAX_DIM, QUALITY = {max_dim}, {quality}\n"
+        "pdf = pikepdf.open(src)\n"
+        "replaced = 0\n"
+        "for obj in pdf.objects:\n"
+        "    if not isinstance(obj, pikepdf.Stream):\n"
+        "        continue\n"
+        "    if obj.get('/Subtype') != pikepdf.Name.Image or '/SMask' in obj or '/Mask' in obj:\n"
+        "        continue\n"
+        "    if int(obj.get('/Length', 0)) < 200_000:\n"
+        "        continue\n"
+        "    img = pikepdf.PdfImage(obj).as_pil_image()\n"
+        "    is_gray = img.mode in ('L', '1')\n"
+        "    img = img.convert('L' if is_gray else 'RGB')\n"
+        "    scale = min(1.0, MAX_DIM / max(img.size))\n"
+        "    if scale < 1.0:\n"
+        "        img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))), Image.Resampling.LANCZOS)\n"
+        "    buf = io.BytesIO()\n"
+        "    img.save(buf, format='JPEG', quality=QUALITY, optimize=True, progressive=False)\n"
+        "    obj.write(buf.getvalue(), filter=pikepdf.Name.DCTDecode)\n"
+        "    obj['/Width'], obj['/Height'], obj['/BitsPerComponent'] = img.width, img.height, 8\n"
+        "    obj['/ColorSpace'] = pikepdf.Name.DeviceGray if is_gray else pikepdf.Name.DeviceRGB\n"
+        "    for k in ('/DecodeParms', '/Decode'):\n"
+        "        if k in obj:\n"
+        "            del obj[k]\n"
+        "    replaced += 1\n"
+        "with tempfile.NamedTemporaryFile(suffix='.pdf', delete=False) as tf:\n"
+        "    tmp_path = tf.name\n"
+        "pdf.save(tmp_path, compress_streams=True, recompress_flate=True, object_stream_mode=pikepdf.ObjectStreamMode.generate)\n"
+        "pdf.close()\n"
+        "qpdf_bin = shutil.which('qpdf', path=os.environ.get('PATH', '') + os.pathsep + '/opt/homebrew/bin') or 'qpdf'\n"
+        "subprocess.run([qpdf_bin, '--object-streams=generate', '--compression-level=9', tmp_path, dst], check=True)\n"
+        "os.unlink(tmp_path)\n"
+        "subprocess.run([qpdf_bin, '--check', dst], check=True)\n"
+        "print(f'Compressed {replaced} image(s): {os.path.getsize(src)/1024/1024:.2f} MB -> {os.path.getsize(dst)/1024/1024:.2f} MB ({dst})')\n"
+    )
+    uv_bin = shutil.which("uv") or ("/opt/homebrew/bin/uv" if Path("/opt/homebrew/bin/uv").exists() else "uv")
+    res = subprocess.run([uv_bin, "run", "--with", "pikepdf", "--with", "pillow", "python3", "-c", helper])
+    return res.returncode
+
+
 def cmd_gate(args: argparse.Namespace) -> int:
     root = args.project_root.resolve()
     ok, violations, checked = verify_freeze_internal(root, chapter_filter=args.chapter)
@@ -447,8 +593,10 @@ def cmd_gate(args: argparse.Namespace) -> int:
         print(f"[Freeze Guard OK] {checked} frozen block(s) intact before running gates.")
 
     cmd = ["python3", str(SCRIPTS_DIR / "run_all_gates.py"), "--project-root", str(root), "--draft-only"]
-    if args.strict_syntax:
-        cmd.append("--strict-syntax")
+    if args.advisory_syntax:
+        cmd.append("--advisory-syntax")
+    if args.advisory_slop:
+        cmd.append("--advisory-slop")
     if args.verbose:
         cmd.append("-v")
     res = subprocess.run(cmd)
@@ -494,8 +642,8 @@ def cmd_status(args: argparse.Namespace) -> int:
         print("\nNo chapters found yet in `Editorial Archive/Chapter Drafts/`.")
         return 0
 
-    print("\n| Chapter | EN Blocks | FA Blocks | Frozen | Status | Last Gate Pass |")
-    print("| :--- | :---: | :---: | :---: | :--- | :--- |")
+    print("\n| Chapter | EN Blocks | FA Blocks | Frozen | Reviews (Blind/Biling) | Status | Last Gate Pass |")
+    print("| :--- | :---: | :---: | :---: | :---: | :--- | :--- |")
     for ch in sorted(discovered):
         en_p = find_chapter_file(root, ch, "English")
         fa_p = find_chapter_file(root, ch, "Persian")
@@ -505,7 +653,15 @@ def cmd_status(args: argparse.Namespace) -> int:
         fr_n = len(meta.get("frozen_blocks", {}))
         st = meta.get("status", "drafted" if fa_n else "pending")
         lg = meta.get("last_gate_pass") or "-"
-        print(f"| {ch} | {en_n} | {fa_n} | {fr_n}/{fa_n or en_n} | `{st}` | {lg} |")
+        if fa_p.is_file() and is_prose_chapter(ch):
+            cur_sha = hash_file_bytes(fa_p)
+            revs = meta.get("reviews", {})
+            b_ok = "OK" if revs.get("blind-critic", {}).get("sha256") == cur_sha else "NO"
+            bi_ok = "OK" if revs.get("bilingual-verify", {}).get("sha256") == cur_sha else "NO"
+            rev_str = f"{b_ok}/{bi_ok}"
+        else:
+            rev_str = "-"
+        print(f"| {ch} | {en_n} | {fa_n} | {fr_n}/{fa_n or en_n} | `{rev_str}` | `{st}` | {lg} |")
 
     if violations:
         print("\n## Freeze Violations")
@@ -557,14 +713,35 @@ def main() -> None:
     p_un.add_argument("--reason", type=str, required=True)
     p_un.set_defaults(func=cmd_unfreeze)
 
-    p_gt = sub.add_parser("gate", help="Run freeze guard + run_all_gates.py --draft-only and update manifest")
+    p_rr = sub.add_parser("record-review", help="Record SHA-256-bound Two-Brain review sign-off for a chapter")
+    p_rr.add_argument("--project-root", type=Path, required=True)
+    p_rr.add_argument("--chapter", type=str, required=True)
+    p_rr.add_argument("--role", choices=("blind-critic", "bilingual-verify"), required=True)
+    p_rr.add_argument("--note", type=str, default="")
+    p_rr.set_defaults(func=cmd_record_review)
+
+    p_vr = sub.add_parser("verify-reviews", help="Verify all prose chapters completed blind-critic & bilingual-verify on current SHA-256")
+    p_vr.add_argument("--project-root", type=Path, required=True)
+    p_vr.add_argument("--chapter", type=str, default=None)
+    p_vr.set_defaults(func=cmd_verify_reviews)
+
+    p_cp = sub.add_parser("compress-pdf", help="Compress large lossless images in a print PDF for WhatsApp/mobile while keeping 100%% vector text untouched")
+    p_cp.add_argument("--in", dest="input_pdf", type=Path, required=True)
+    p_cp.add_argument("--out", dest="output_pdf", type=Path, required=True)
+    p_cp.add_argument("--max-dim", type=int, default=1400)
+    p_cp.add_argument("--quality", type=int, default=80)
+    p_cp.set_defaults(func=cmd_compress_pdf)
+
+    p_gt = sub.add_parser("gate", help="Run freeze guard + strict run_all_gates.py --draft-only and update manifest")
     p_gt.add_argument("--project-root", type=Path, required=True)
     p_gt.add_argument("--chapter", type=str, default=None)
-    p_gt.add_argument("--strict-syntax", action="store_true")
+    p_gt.add_argument("--strict-syntax", action="store_true", help="Strict syntax (ON by default)")
+    p_gt.add_argument("--advisory-syntax", action="store_true", help="Downgrade syntax warnings to advisory (WIP only)")
+    p_gt.add_argument("--advisory-slop", action="store_true", help="Downgrade AI-slop failures to advisory (WIP only)")
     p_gt.add_argument("-v", "--verbose", action="store_true")
     p_gt.set_defaults(func=cmd_gate)
 
-    p_st = sub.add_parser("status", help="Display book-wide production & freeze dashboard")
+    p_st = sub.add_parser("status", help="Display book-wide production, review & freeze dashboard")
     p_st.add_argument("--project-root", type=Path, required=True)
     p_st.set_defaults(func=cmd_status)
 

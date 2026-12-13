@@ -119,6 +119,19 @@ class TestPersianSyntaxAndComplexPredicateDetectors(unittest.TestCase):
         self.assertEqual(hard, [])
         self.assertEqual(syn, [])
 
+    def test_register_boundary_scanner_catches_leaks_without_false_positives(self) -> None:
+        # 1. Spoken contraction leaking into pure narration -> flagged
+        self.assertIn("narration_colloquial_leak", {r for r, _, _ in ap.scan_block_rules("کلارا همین‌طور که راه می‌رفت گوشیش را چک کرد.")[1]})
+        # 2. Mixed colloquial + ketabi inside the same dialogue span -> flagged
+        self.assertIn("dialogue_register_clash", {r for r, _, _ in ap.scan_block_rules("گفت: اگه بیشتر اینجا بمونی تو هم فرقی نخواهی داشت.")[1]})
+        # 3. Pure colloquial dialogue -> zero warnings
+        self.assertEqual(ap.scan_block_rules("گفت: اگه بیشتر اینجا بمونی تو هم فرقی نداری.")[1], [])
+        # 4. Pure formal dialogue -> zero warnings
+        self.assertEqual(ap.scan_block_rules("دکتر گفت: بسیار سپاسگزارم، هرگز فراموش نخواهم کرد.")[1], [])
+        # 5. Newsroom cliché جرقه خورد and hormone false friend آندروژن -> caught as hard calques
+        self.assertIn("jaraghe_khord", self._hard_rules("حوادثی که با درگیری جرقه خورد."))
+        self.assertIn("androgynous_hormone_trap", self._hard_rules("چنان زیبا و آندروژن بود."))
+
 
 class TestBMPBookPipelineGates(unittest.TestCase):
     def _build_temp_book(self, tmpdir: Path, en_blocks: str, fa_blocks: str, profile: dict | None = None) -> Path:
@@ -537,6 +550,109 @@ class TestBeyondSkillsEngine(unittest.TestCase):
             self.assertEqual(r_stat.returncode, 0, r_stat.stderr)
             self.assertIn("The Harbor Chronicle", r_stat.stdout)
             self.assertIn("1/2", r_stat.stdout)
+
+    def test_english_skeleton_translationese_cluster_detectors_and_false_positive_guards(self) -> None:
+        # Must catch all 5 English-Skeleton Cluster rules
+        bad_cluster = (
+            "در سدهٔ نوزدهم، تداعی‌هایِ این واژه سیاسی و، بالاتر از همه، نژادی بود "
+            "و با تعریفِ سنتیِ یهودیان در تضاد قرار می‌گرفت. "
+            "اما یک پرسش، به‌ویژه، می‌توانست نگهبانان را خبر کند. "
+            "همچون روزِ روشن است که این طرح شکست می‌خورد."
+        )
+        _, syn = ap.scan_block_rules(bad_cluster)
+        syn_ids = {r for r, _, _ in syn}
+        self.assertIn("english_comma_after_va", syn_ids)
+        self.assertIn("balatar_az_hame_calque", syn_ids)
+        self.assertIn("comma_wedged_adverb", syn_ids)
+        self.assertIn("bureaucratic_gharar_compound", syn_ids)
+        self.assertIn("hamchon_rooz_roshan", syn_ids)
+
+        # Must NOT false-positive on words ending in و (ماکس نوردائو،) or clean Ashouri Persian
+        clean_rewritten = (
+            "این واژه در سدهٔ نوزدهم بارِ معناییِ سیاسی و پیش از هر چیز نژادی داشت "
+            "و به همین سبب با تعریفِ سنتیِ یهودیان، یعنی جامعه‌ای از مؤمنانِ یک دین، ناسازگار بود. "
+            "ماکس نوردائو، دستِ راستِ هرتسل، در سالِ ۱۹۰۳ چنین نوشت. "
+            "مثلِ روز روشن است که این طرح شکست می‌خورد."
+        )
+        hard_ok, syn_ok = ap.scan_block_rules(clean_rewritten)
+        self.assertEqual(hard_ok, [], f"Unexpected hard errors on clean Persian: {hard_ok}")
+        self.assertEqual(syn_ok, [], f"Unexpected syntax warnings on clean Persian: {syn_ok}")
+
+    def test_two_brain_review_signoff_gate_and_stale_invalidation(self) -> None:
+        orch = BMP_SCRIPTS / "chapter_orchestrator.py"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "TwoBrainBook"
+            subprocess.run(
+                ["python3", str(orch), "init-book", "--project-root", str(root), "--title", "Test Book", "--pole", "kinetic"],
+                check=True, capture_output=True, text=True,
+            )
+            fa_path = root / "Editorial Archive" / "Chapter Drafts" / "01_CH01_Persian.md"
+            fa_path.write_text("[01_CH01_P001]\nاین واژه بارِ معناییِ سیاسی و پیش از هر چیز نژادی داشت.\n", encoding="utf-8")
+
+            # 1. verify-reviews MUST fail before blind-critic & bilingual-verify are recorded
+            r_miss = subprocess.run(["python3", str(orch), "verify-reviews", "--project-root", str(root)], capture_output=True, text=True)
+            self.assertNotEqual(r_miss.returncode, 0)
+            self.assertIn("MISSING_REVIEW", r_miss.stdout)
+
+            # 2. Record both roles -> verify-reviews passes
+            for role in ("blind-critic", "bilingual-verify"):
+                r_rec = subprocess.run(
+                    ["python3", str(orch), "record-review", "--project-root", str(root), "--chapter", "01_CH01", "--role", role, "--note", "Clean"],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(r_rec.returncode, 0, r_rec.stderr)
+
+            r_pass = subprocess.run(["python3", str(orch), "verify-reviews", "--project-root", str(root)], capture_output=True, text=True)
+            self.assertEqual(r_pass.returncode, 0, r_pass.stdout)
+
+            # 3. Editing the chapter afterward MUST automatically invalidate reviews (STALE_REVIEW)
+            fa_path.write_text("[01_CH01_P001]\nاین واژه بارِ معناییِ تازه‌ای یافت.\n", encoding="utf-8")
+            r_stale = subprocess.run(["python3", str(orch), "verify-reviews", "--project-root", str(root)], capture_output=True, text=True)
+            self.assertNotEqual(r_stale.returncode, 0)
+            self.assertIn("STALE_REVIEW", r_stale.stdout)
+
+    def test_typst_breathing_room_caption_and_toc_gate(self) -> None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("verify_release", BMP_SCRIPTS / "verify_release.py")
+        assert spec and spec.loader
+        vr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(vr)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            bad_typ = tdp / "Bad.typ"
+            bad_typ.write_text(
+                '// نشرِ هیولایِ خوش‌خیم\n'
+                '#set page(header: context { [H] })\n'
+                '#set par(justify: true, leading: 1.22em, spacing: 1.22em, first-line-indent: (amount: 1.5em, all: true))\n'
+                '#set par(leading: 0.55em)\n#heading[فهرستِ مطالب]\n#block(above: 0.34em, below: 0.42em)[TOC]\n'
+                '#block(above: 0.6em, below: 0.85em)[\n  #align(center)[\n    #image("x.png")\n    #v(6pt)\n    #text(size: 9.5pt)[تصویر ۱]\n  ]\n]\n',
+                encoding="utf-8",
+            )
+            fails: list[str] = []
+            vr.audit_typst_breathing_room([bad_typ], fails)
+            joined = "\n".join(fails)
+            self.assertIn("Tight paragraph spacing", joined)
+            self.assertIn("Cramped Persian line leading", joined)
+            self.assertIn("align.where(alignment: center)", joined)
+            self.assertIn("heading.where(level: 1)", joined)
+            self.assertIn("Cramped/inverted figure caption spacing", joined)
+            self.assertIn("Crammed TOC", joined)
+            self.assertIn("نشرِ هیولایِ خوش‌خیم", joined)
+
+            good_typ = tdp / "Good.typ"
+            good_typ.write_text(
+                '// هیولایِ خوش‌خیم\n'
+                '#set page(header: context { let x = query(heading.where(level: 1)); [H] })\n'
+                '#set par(justify: true, leading: 1.38em, spacing: 1.72em, first-line-indent: (amount: 1.5em, all: true))\n'
+                '#show align.where(alignment: center): set par(justify: false, first-line-indent: 0pt)\n'
+                '#set par(leading: 1.15em)\n#heading[فهرستِ مطالب]\n#block(above: 1.12em, below: 1.22em)[TOC]\n'
+                '#block(above: 1.45em, below: 2.35em)[\n  #align(center)[\n    #block(above: 0pt, below: 0.65em)[#image("x.png")]\n    #pad(x: 1.8em)[#text(size: 9.6pt)[تصویر ۱]]\n  ]\n]\n',
+                encoding="utf-8",
+            )
+            clean_fails: list[str] = []
+            vr.audit_typst_breathing_room([good_typ], clean_fails)
+            self.assertEqual(clean_fails, [])
 
 
 if __name__ == "__main__":

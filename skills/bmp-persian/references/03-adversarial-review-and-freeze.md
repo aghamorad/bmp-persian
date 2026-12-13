@@ -1,4 +1,4 @@
-# Phase 4: Multi-Role Adversarial Review, Selective Freeze & Editorial Report
+# Phase 4: Multi-Role Adversarial Review, Selective Freeze & Visual Diff
 
 Load this sheet **only after Phase 3 (`run_all_gates.py --draft-only`) passes with 0 hard violations**. Never skip this phase, and never trust regexes or PDF-to-PDF diffs alone.
 
@@ -14,10 +14,10 @@ Load this sheet **only after Phase 3 (`run_all_gates.py --draft-only`) passes wi
 
 ---
 
-## 2. Environment Routing (Local IDE vs. Sandboxed Subagents)
+## 2. Environment Routing (Antigravity IDE vs. Gemini Tasks Sandbox)
 
-- **Local Agent Harnesses**: Spawn parallel read-only subagents against bounded local chapter/source paths (`4`–`6` slices covering **100%** of blocks).
-- **Sandboxed Subagents (No Local Filesystem Access)**: Read slice files in the **main agent**, pass self-contained inline text payloads in the subagent prompt, receive structured Markdown/JSON diffs back, and apply **all** edits deterministically in the main agent. Never allow translation subagents to run master build scripts.
+- **Antigravity IDE / Local Harnesses**: Spawn parallel read-only subagents against bounded local chapter/source paths (`4`–`6` slices covering **100%** of blocks).
+- **Gemini Tasks / Cloud Sandbox** (per `skills/gemini-mac-tasks/SKILL.md`): Subagents lack local folder permissions. Read the slice files in the **main agent**, pass self-contained inline text payloads in `invoke_subagent`, receive structured Markdown/JSON diffs via `send_message`, and apply **all** edits deterministically in the main agent. Never allow translation subagents to run master build scripts.
 
 ---
 
@@ -49,21 +49,26 @@ Read stitched Persian chapters **cold, without English beside them**, as an educ
 
 ## 4. Adjudication, Zero-Spot-Fix Sweep & Selective Freeze
 
-1. **Lead-Editor Adjudication**: Whenever Role 2 (Fluency) conflicts with Role 1 (Tier-1 Source Fidelity), **Tier-1 Source Fidelity wins** unless explicitly adjudicated by the publisher/editor. Log demonstrable errors vs. stylistic trade-offs in `Error Register.csv`.
+1. **Lead-Editor Adjudication**: Whenever Role 2 (Fluency) conflicts with Role 1 (Tier-1 Source Fidelity), **Tier-1 Source Fidelity wins** unless explicitly adjudicated by Morad. Log demonstrable errors vs. stylistic trade-offs in `Error Register.csv`.
 2. **Zero-Spot-Fix Book-Wide Sweep**: Any rule refined on one block (a renamed character, rank, contextual transliteration, gesture, or syntax habit) MUST be swept across **100% of chapters and apparatus** in the same turn and added as a regression rule in `book_profile.json` / `audit_chapters.py`.
-3. **Selective Freeze Protocol (SHA-256 Enforced — Anti-Churn)**: Once a chapter/passage passes close reading for both fidelity and voice, **lock it deterministically** with `chapter_orchestrator.py freeze --project-root <dir> --chapter <CH> --note "Passed blind critic"` (which stores per-block SHA-256 hashes in `Editorial Archive/Production/freeze_manifest.json` and writes a snapshot in `Editorial Archive/Snapshots/`). `run_all_gates.py` automatically runs `verify-freeze` and **blocks** any accidental modification to a frozen block. To make a deliberate surgical fix later, explicitly unlock only the affected block(s) via `chapter_orchestrator.py unfreeze --project-root <dir> --chapter <CH> --blocks <ID> --reason "<why>"` before editing. Never run blanket whole-book AI rewrites over mature drafts.
-   - *(Optional flywheel)*: Mine standout approved blocks into a local style bank with `retrieve_exemplars.py ingest-approved --en <EN> --fa <FA> --out "<dir>/Editorial Archive/Production/exemplars_local.jsonl"` so future chapters and books inherit your approved house voice automatically.
-4. **Re-Run Hard Gates**: Re-run `python3 skills/bmp-persian/scripts/run_all_gates.py --project-root <dir> --draft-only -v` and verify `100%` block ID parity against the pre-pass snapshot.
+3. **SHA-256 Two-Brain Sign-Off & Selective Freeze Protocol (Anti-Churn + No Unreviewed Releases)**:
+   - After a chapter completes Role 2 (Blind Monolingual Persian Critic seeing ZERO English) and Role 1 (Bilingual Fidelity Verifier) and all adjudicated fixes are applied, record **both** SHA-256-bound sign-offs in `freeze_manifest.json`:
+     - `chapter_orchestrator.py record-review --project-root <dir> --chapter <CH> --role blind-critic --note "<summary>"`
+     - `chapter_orchestrator.py record-review --project-root <dir> --chapter <CH> --role bilingual-verify --note "<summary>"`
+   - Then lock the chapter deterministically with `chapter_orchestrator.py freeze --project-root <dir> --chapter <CH> --note "Passed Two-Brain loop"` (which stores per-block SHA-256 hashes in `freeze_manifest.json` and writes a snapshot in `Editorial Archive/Snapshots/`).
+   - `run_all_gates.py` automatically enforces **both** `verify-freeze` and (on full release) `verify-reviews`—blocking sign-off if any prose chapter skipped blind/bilingual review or was edited after its last recorded review! To make a deliberate surgical fix later, unlock only the affected block(s) via `chapter_orchestrator.py unfreeze --project-root <dir> --chapter <CH> --blocks <ID> --reason "<why>"`, re-verify, and re-record. Never run blanket whole-book AI rewrites over mature drafts.
+   - *(Calibration flywheel)*: Immediately after the opening slice / Chapter 1 passes the Two-Brain loop, mine its cleanest paragraphs into `Editorial Archive/Production/exemplars_local.jsonl` via `retrieve_exemplars.py ingest-approved --en <EN> --fa <FA> --out "<dir>/Editorial Archive/Production/exemplars_local.jsonl"` so Chapters 2–N inherit the calibrated voice automatically on draft #1.
+4. **Re-Run Hard Gates (Strict By Default)**: Re-run `python3 skills/bmp-persian/scripts/run_all_gates.py --project-root <dir> --draft-only -v` (enforces local + universal `audit_persian.py --strict --fail-on-warn`, `verify-freeze`, and hard `scan_slop.py`) and verify `100%` block ID parity against the pre-pass snapshot.
 
 ---
 
-## 5. Candid Editorial Report ("Nagging Doubts & Judgment Calls")
+## 5. Mandatory Visual Diff PDF & Candid Desktop Report
 
-Save `<Book> — Report.md` (and summarize concisely at handoff) covering:
-- **(a) Readiness verdict** (ready, ready pending external print/AT checks, or needs work)
-- **(b) What was done & exact gate pass counts**
-- **(c) What was found and fixed**
-- **(d) Top 5–8 toughest judgment calls ("What is nagging me")** with exact `[BLOCK_ID]`, English original, chosen Persian rendering, and viable alternative
-- **(e) Anything unverified or deserving human eye**
-
-Never overclaim "100% perfection."
+1. **Before/After Visual Diff PDF**: Run `skills/translation-visual-diff/scripts/generate_translation_diff_pdf.py` against the saved pre-pass snapshot (passing `--font-dir`) to produce a clean Red/Green Change Log PDF covering **strictly translation and critical-apparatus fixes** (excluding build scripts, covers, and layout plumbing). Preflight it (`qpdf --check`, `pdffonts`, `pdftotext`, sample PNGs).
+2. **Proactive "Nagging Doubts & Judgment Calls" Desktop Report**: Save `<output-dir>/<Book> — Report.md` (and summarize concisely in chat) covering:
+   - **(a) Readiness verdict** (ready, ready pending external print/AT checks, or needs work)
+   - **(b) What was done & exact gate pass counts**
+   - **(c) What was found and fixed**
+   - **(d) Top 5–8 toughest judgment calls ("What is nagging me")** with exact `[BLOCK_ID]`, English original, chosen Persian rendering, and viable alternative
+   - **(e) Anything unverified or deserving human eye**
+   Never overclaim "100% perfection."

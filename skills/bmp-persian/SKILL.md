@@ -1,6 +1,6 @@
 ---
 name: bmp-persian
-description: BMP Persian — Benign Monster Press (نشرِ هیولایِ خوش‌خیم) end-to-end
+description: BMP Persian — Benign Monster Press (هیولایِ خوش‌خیم) end-to-end
   English-to-Persian book translation pipeline with strict Persian SOV syntax, 1:1
   block fidelity, unified Python syntax+parity gates, parallel adversarial slice
   reviews, selective freeze, and RTL Typst/DOCX/EPUB production.
@@ -8,7 +8,7 @@ description: BMP Persian — Benign Monster Press (نشرِ هیولایِ خو�
 
 # BMP Persian — Benign Monster Press Persian Book Translation Pipeline
 
-Execute a complete Benign Monster Press (`نشرِ هیولایِ خوش‌خیم`) English-to-Persian book translation, critical apparatus, and print/digital release in **five isolated, self-verifying phases**.
+Execute a complete Benign Monster Press (`هیولایِ خوش‌خیم`) English-to-Persian book translation, critical apparatus, and print/digital release in **five isolated, self-verifying phases**.
 
 ## Non-Negotiable Primacy Rules (Read First — Every Run)
 
@@ -31,7 +31,7 @@ Execute a complete Benign Monster Press (`نشرِ هیولایِ خوش‌خی�
 | **Phase 2: Pure Translation** | Run `chapter_orchestrator.py prepare-slice` for each chapter (injects ONLY chapter-matched glossary terms + top-5 Three-Pole exemplars), then translate cleanly. | [02-syntax-voice-and-fidelity.md](references/02-syntax-voice-and-fidelity.md) | 100% blocks translated in `Editorial Archive/Chapter Drafts/*_Persian.md` with locked BMP ZWNJ (`اینجا`/`آنجا`/`بی‌آنکه`/`همه‌چیز`/`به‌شدّت`), SOV syntax, and living Iranian verbs. |
 | **Phase 3: Automated Gate** | Catch 100% of mechanical, parity, orthography, calque, AI-slop, freeze-guard, and regex-detectable syntax leaks deterministically. | *(None — run script & fix flagged lines)* | `run_all_gates.py --project-root <dir> --draft-only -v` exits `0` (`HARD VIOLATIONS: 0`, `FREEZE VERIFY: PASS`, syntax/slop warnings resolved). |
 | **Phase 4: Adversarial Review & Freeze** | Break single-agent anchoring via parallel 4–6 slice audits (Bilingual Fidelity + Blind Monolingual Persian Critic + Apparatus/Fact), SHA-256 `freeze` validated chapters, and candid Editorial Report. | [03-adversarial-review-and-freeze.md](references/03-adversarial-review-and-freeze.md) | 100% blocks read by independent roles; validated sections SHA-256 locked via `chapter_orchestrator.py freeze`; Editorial Report saved; `--draft-only` gate re-passed. |
-| **Phase 5: Build & Release** | Compile `Print Interior.pdf` (`6×9 in` RTL + `repair_typst_pdf_text_layer`), `Clean.docx` (styles, TOC, native footnotes, plates), `Ebook.epub`, `Companion.md`, `SHA256SUMS.txt`. | [04-typesetting-and-release.md](references/04-typesetting-and-release.md) | `run_all_gates.py --project-root <dir> -v` exits `0` (`ALL-GATES RESULT: PASS`); sample `150 DPI` PNGs visually verified; `HANDOFF.md` + checksums updated. |
+| **Phase 5: Build & Release** | Compile `Print Interior.pdf` (`6×9 in` RTL + `repair_typst_pdf_text_layer`), `Clean.docx` (styles, TOC, native footnotes, plates), `eBook.epub`, `Companion.md`, `SHA256SUMS.txt`. | [04-typesetting-and-release.md](references/04-typesetting-and-release.md) | `run_all_gates.py --project-root <dir> -v` exits `0` (`ALL-GATES RESULT: PASS`); sample `150 DPI` PNGs visually verified; `HANDOFF.md` + checksums updated. |
 
 ---
 

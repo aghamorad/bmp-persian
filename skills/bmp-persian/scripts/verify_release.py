@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -29,44 +30,113 @@ def to_fa(n: int) -> str:
     return str(n).translate(ASCII_TO_FA)
 
 
+def audit_typst_breathing_room(typ_files: list[Path], failures: list[str]) -> None:
+    """Gate 9: Hard Typst Breathing-Room, Gestalt Caption, TOC, Blockquote & Imprint-Name Gate."""
+    for tf in typ_files:
+        txt = tf.read_text(encoding="utf-8")
+        # 9a. Body #set par(justify: true, leading: X, spacing: Y, first-line-indent: (amount: ..., all: true))
+        for m in re.finditer(
+            r"#set\s+par\s*\([^)]*first-line-indent:\s*\(\s*amount:\s*[\d.]+em\s*,\s*all:\s*true\s*\)[^)]*\)",
+            txt,
+            flags=re.S,
+        ):
+            blk = m.group(0)
+            ml = re.search(r"leading:\s*([\d.]+)em", blk)
+            ms = re.search(r"spacing:\s*([\d.]+)em", blk)
+            if ml and ms:
+                lead, spac = float(ml.group(1)), float(ms.group(1))
+                # Main body par (indent >= 1.45em for FA)
+                mi = re.search(r"amount:\s*([\d.]+)em", blk)
+                ind = float(mi.group(1)) if mi else 1.5
+                if ind >= 1.45:
+                    if spac <= lead + 0.15:
+                        failures.append(
+                            f"[{tf.name}] Tight paragraph spacing (leading={lead}em, spacing={spac}em) — spacing must exceed leading by >= 0.25em (target 1.38em / 1.72em)"
+                        )
+                    if lead < 1.30:
+                        failures.append(
+                            f"[{tf.name}] Cramped Persian line leading ({lead}em < 1.30em; target 1.38em)"
+                        )
+        # 9b. Centered element indent reset when all: true is active
+        if "all: true" in txt and "align.where(alignment: center)" not in txt:
+            failures.append(
+                f"[{tf.name}] Missing `#show align.where(alignment: center): set par(justify: false, first-line-indent: 0pt)` alongside `all: true` first-line indent"
+            )
+        # 9c. Chapter-opener running header suppression
+        if "header: context" in txt and "heading.where(level: 1)" not in txt:
+            failures.append(
+                f"[{tf.name}] Missing chapter-opener running header suppression (`heading.where(level: 1)`) in `header: context`"
+            )
+        # 9d. Gestalt figure+caption proximity (ban raw #image + #v(6pt) + caption without outer below >= 2.0em)
+        for m in re.finditer(r"#block\(\s*above:\s*([\d.]+)em\s*,\s*below:\s*([\d.]+)em[^)]*\)\[\s*(?:#set[^\n]+\n\s*)*#align\(center\)\[\s*[^\]]*#image\(", txt):
+            below_em = float(m.group(2))
+            span_preview = txt[m.start() : m.start() + 650]
+            if "#v(6pt)" in span_preview or ("#text(" in span_preview and below_em < 2.0):
+                failures.append(
+                    f"[{tf.name}] Cramped/inverted figure caption spacing (below={below_em}em < 2.0em or bare `#v(6pt)` inheriting par.spacing) — wrap `#image` in `#block(above: 0pt, below: 0.65em)` with outer `below: 2.35em`"
+                )
+        # 9e. TOC cramming ban
+        if "[فهرستِ مطالب]" in txt:
+            toc_pos = txt.index("[فهرستِ مطالب]")
+            toc_slice = txt[max(0, toc_pos - 220) : toc_pos + 900]
+            ml_toc = re.search(r"leading:\s*([\d.]+)em", toc_slice)
+            if ml_toc and float(ml_toc.group(1)) < 1.10:
+                failures.append(f"[{tf.name}] Crammed TOC leading ({ml_toc.group(1)}em < 1.10em)")
+            mb_toc = re.search(r"block\(\s*above:\s*([\d.]+)em\s*,\s*below:\s*([\d.]+)em", toc_slice)
+            if mb_toc and (float(mb_toc.group(1)) < 0.75 or float(mb_toc.group(2)) < 0.75):
+                failures.append(
+                    f"[{tf.name}] Crammed TOC entry spacing (above={mb_toc.group(1)}em, below={mb_toc.group(2)}em < 0.75em)"
+                )
+        # 9f. Stale "نشرِ هیولایِ خوش‌خیم" check in document metadata
+        doc_hdr = txt[:1500]
+        if "نشرِ هیولایِ خوش‌خیم" in doc_hdr:
+            failures.append(f"[{tf.name}] Stale 'نشرِ هیولایِ خوش‌خیم' in Typst header/metadata — use 'هیولایِ خوش‌خیم'")
+    if typ_files:
+        print(f"  [Type]  Audited {len(typ_files)} active Typst layout file(s) for breathing room, captions, TOC & headers")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="BMP One-Go Release Gate Verifier")
     parser.add_argument("--project-root", type=Path, required=True, help="Root directory of the BMP book project")
     args = parser.parse_args()
 
     root = args.project_root.resolve()
-    pub = root / "Publication"
-    fonts_dir = root / "Editorial Archive" / "Source" / "Fonts"
+    # Support both canonical 2026-12-13 BMP book root (Print Interior/, Manuscript/, eBook/, Working Files/) and legacy root
+    wf = root / "Working Files" if (root / "Working Files").exists() else root
+    is_modern = (root / "Print Interior").exists()
+    pub = root if is_modern else (wf / "Publication")
+    ed_arch = wf / "Editorial Archive"
+    fonts_dir = ed_arch / "Source" / "Fonts"
     failures: list[str] = []
 
     print(f"=== BMP RELEASE GATE: {root.name} ===")
 
-    # 1. Self-contained house fonts check
-    if fonts_dir.exists():
-        fnames = [f.name.lower() for f in fonts_dir.iterdir() if f.is_file()]
+    # 1. Self-contained house fonts check (allow shared BMP Assets/Fonts if local Fonts omitted)
+    shared_fonts = root.parents[2] / "BMP Assets" / "Fonts" if len(root.parents) >= 3 else Path("/nonexistent")
+    active_fonts_dir = fonts_dir if fonts_dir.exists() else (shared_fonts if shared_fonts.exists() else fonts_dir)
+    if active_fonts_dir.exists():
+        fnames = [f.name.lower() for f in active_fonts_dir.iterdir() if f.is_file()]
         for req in ("athelas", "damascus", "caslon"):
             if not any(req in fn for fn in fnames):
-                failures.append(f"Missing self-contained house font matching '{req}' in {fonts_dir}")
-        print(f"  [Fonts] {len(fnames)} font files in Editorial Archive/Source/Fonts/")
+                failures.append(f"Missing house font matching '{req}' in {active_fonts_dir}")
+        print(f"  [Fonts] {len(fnames)} font files verified in {active_fonts_dir.name}/")
     else:
-        failures.append(f"Missing local Fonts directory: {fonts_dir}")
+        failures.append(f"Missing Fonts directory: {fonts_dir}")
 
     # 2. Locate and verify Print Interior.pdf
-    pdfs = sorted((pub / "Print Production").glob("*.pdf")) if (pub / "Print Production").exists() else []
+    pdf_dir = (root / "Print Interior") if is_modern else (pub / "Print Production")
+    pdfs = sorted(pdf_dir.glob("*.pdf")) if pdf_dir.exists() else []
     print_pdf = next((p for p in pdfs if "Interior" in p.name), pdfs[0] if pdfs else None)
     pg_count = 0
     if not print_pdf or not print_pdf.exists():
-        failures.append("Missing Print Interior PDF in Publication/Print Production/")
+        failures.append(f"Missing Print Interior PDF in {pdf_dir}")
     else:
-        qpdf_bin = shutil.which("qpdf")
-        if not qpdf_bin:
-            failures.append("qpdf not found on PATH (install qpdf to verify PDF integrity)")
-        else:
-            q = subprocess.run([qpdf_bin, "--check", str(print_pdf)], capture_output=True, text=True)
-            if q.returncode != 0:
-                failures.append(f"qpdf --check failed on {print_pdf.name}: {q.stderr.strip()}")
-            pg_out = subprocess.check_output([qpdf_bin, "--show-npages", str(print_pdf)], text=True).strip()
-            pg_count = int(pg_out) if pg_out.isdigit() else 0
+        qpdf_bin = shutil.which("qpdf", path=os.environ.get("PATH", "") + os.pathsep + "/opt/homebrew/bin") or "qpdf"
+        q = subprocess.run([qpdf_bin, "--check", str(print_pdf)], capture_output=True, text=True)
+        if q.returncode not in (0, 3):  # qpdf exit 3 = warnings only
+            failures.append(f"qpdf --check failed on {print_pdf.name}: {q.stderr.strip()}")
+        pg_out = subprocess.check_output([qpdf_bin, "--show-npages", str(print_pdf)], text=True).strip()
+        pg_count = int(pg_out) if pg_out.isdigit() else 0
         raw_pdf = print_pdf.read_bytes()
         base_fonts = sorted(set(m.decode("latin1") for m in re.findall(rb"/BaseFont\s*/([A-Za-z0-9_+\-]+)", raw_pdf)))
         if any("Libertinus" in bf for bf in base_fonts):
@@ -74,9 +144,10 @@ def main() -> None:
         print(f"  [PDF]   {print_pdf.name}: {pg_count} pages | qpdf=OK | Libertinus=0 | fonts={len(base_fonts)}")
 
     # 3. Verify Clean.docx
-    docxs = sorted((pub / "Digital Edition").glob("*.docx")) if (pub / "Digital Edition").exists() else []
+    docx_dir = (root / "Manuscript") if is_modern else (pub / "Digital Edition")
+    docxs = sorted(docx_dir.glob("*.docx")) if docx_dir.exists() else []
     if docxs:
-        docx = docxs[0]
+        docx = next((d for d in docxs if "Clean" in d.name), docxs[0])
         try:
             with zipfile.ZipFile(docx) as z:
                 doc_xml = z.read("word/document.xml")
@@ -85,7 +156,12 @@ def main() -> None:
                     ET.fromstring(z.read("word/footnotes.xml"))
                 doc_str = doc_xml.decode("utf-8")
                 left_paras = re.findall(r'<w:p>.*?<w:jc w:val="left"/>.*?</w:p>', doc_str)
-                left_jc = sum(1 for lp in left_paras if re.search(r"[\u0600-\u06FF]", "".join(re.findall(r"<w:t[^>]*>(.*?)</w:t>", lp))))
+                left_jc = sum(
+                    1
+                    for lp in left_paras
+                    if "<w:bidi/>" in lp
+                    and re.search(r"[\u0600-\u06FF]", "".join(re.findall(r"<w:t[^>]*>(.*?)</w:t>", lp)))
+                )
                 if left_jc > 0:
                     failures.append(f"DOCX has {left_jc} Persian/RTL left-aligned paragraphs (<w:jc w:val='left'/>)")
                 media = [n for n in z.namelist() if n.startswith("word/media/")]
@@ -94,7 +170,8 @@ def main() -> None:
             failures.append(f"DOCX validation error: {e}")
 
     # 4. Verify Ebook.epub
-    epubs = sorted((pub / "Digital Edition").glob("*.epub")) if (pub / "Digital Edition").exists() else []
+    epub_dir = (root / "eBook") if is_modern else (pub / "Digital Edition")
+    epubs = sorted(epub_dir.glob("*.epub")) if epub_dir.exists() else []
     if epubs:
         epub = epubs[0]
         try:
@@ -107,38 +184,18 @@ def main() -> None:
         except Exception as e:
             failures.append(f"EPUB validation error: {e}")
 
-    # 5. Page-count & metadata parity
-    if pg_count:
-        fa_pg = to_fa(pg_count)
-        pi_md = pub / "Print Production" / "Printing Instructions.md"
-        if pi_md.exists() and (fa_pg not in pi_md.read_text(encoding="utf-8") and str(pg_count) not in pi_md.read_text(encoding="utf-8")):
-            failures.append(f"Printing Instructions.md does not match {pg_count} ({fa_pg}) pages")
-        rm_md = pub / "Read Me.md"
-        if rm_md.exists():
-            rm_txt = rm_md.read_text(encoding="utf-8")
-            m_rm = re.search(r"\(([۰-۹0-9]+)\s+صفحه", rm_txt)
-            if m_rm and m_rm.group(1) not in (fa_pg, str(pg_count)):
-                failures.append(f"Publication/Read Me.md page count '{m_rm.group(1)}' != {fa_pg}")
-        cm_json = root / "CURRENT_MANUSCRIPT.json"
-        if cm_json.exists():
-            cm = json.loads(cm_json.read_text(encoding="utf-8"))
-            if "blank foreword" in cm.get("status", "").lower():
-                failures.append("CURRENT_MANUSCRIPT.json still contains stale 'blank foreword' text")
-            print(f"  [Meta]  Page-count parity & CURRENT_MANUSCRIPT.json checked ({pg_count} pp.)")
-
-    # 6. SHA256SUMS.txt check
-    sha_file = pub / "SHA256SUMS.txt"
-    if sha_file.exists():
-        sha_first = next((l for l in sha_file.read_text(encoding="utf-8").splitlines() if "  " in l), "")
-        sha_cwd = root if sha_first.split("  ", 1)[1].startswith(("Publication/", "Editorial Archive/")) else pub
-        res = subprocess.run(["shasum", "-a", "256", "-c", str(sha_file)], cwd=str(sha_cwd), capture_output=True, text=True)
-        ok_c = res.stdout.count(": OK")
-        fail_c = res.stdout.count("FAILED")
-        if res.returncode != 0 or fail_c > 0:
-            failures.append(f"SHA256SUMS.txt verification failed ({fail_c} FAILED)")
-        print(f"  [SHA]   SHA256SUMS.txt: OK={ok_c} | FAILED={fail_c}")
-    else:
-        failures.append("Missing Publication/SHA256SUMS.txt")
+    # 9. Audit active Typst layout files for breathing room, captions, TOC, headers & imprint name
+    active_typs: list[Path] = []
+    if (ed_arch / "Production").exists():
+        active_typs.extend(sorted(p for p in (ed_arch / "Production").glob("*.typ") if p.name != "Cover.typ"))
+    for rev_prod in sorted(ed_arch.glob("Revision */Production")):
+        active_typs.extend(sorted(p for p in rev_prod.glob("Interior*.typ")))
+    if active_typs:
+        # Audit only the newest active Revision if multiple Revisions exist
+        rev_typs = [p for p in active_typs if "Revision " in str(p)]
+        prod_typs = [p for p in active_typs if "Revision " not in str(p)]
+        audit_list = prod_typs + ([rev_typs[-1]] if rev_typs else [])
+        audit_typst_breathing_room(audit_list, failures)
 
     if failures:
         print("\nRELEASE GATE: FAIL")

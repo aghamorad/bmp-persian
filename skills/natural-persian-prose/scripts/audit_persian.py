@@ -181,6 +181,8 @@ CALQUE_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("barkhordar", re.compile(r"برخوردار"), "Replace calqued برخوردار بود with داشت / بهره‌مند بود."),
     ("daraye", re.compile(r"(?<![آا-ی\u200c])دارای\u0650?(?=\s)"), "Replace bureaucratic adjectival دارایِ with با or direct Ezafe."),
     ("kelid_khord", re.compile(r"کلید\s+خورد"), "Replace newsroom cliché کلید خورد with آغاز شد / به راه افتاد."),
+    ("jaraghe_khord", re.compile(r"جرقه\s+خورد"), "Replace newsroom cliché جرقه خورد with آغاز شد / درگرفت."),
+    ("androgynous_hormone_trap", re.compile(r"آندروژن\s+(?:بود|است|و\s+زیبا)"), "Use آندروژین (androgynous), not آندروژن (male hormone)."),
     ("ragham_zad", re.compile(r"رقم\s+(?:زد|می\u200cزند|زده|بزند)"), "Replace newsroom cliché رقم زد with a concrete action verb."),
     ("chalesh", re.compile(r"چالش"), "Replace NGO/newsroom buzzword چالش in literary/historical prose."),
     ("senario", re.compile(r"سناریو"), "Replace corporate buzzword سناریو with طرح / پیشامد / دورنما."),
@@ -215,7 +217,13 @@ CALQUE_RULES: list[tuple[str, re.Pattern[str], str]] = [
     ("alijenab_khakestari", re.compile(r"عالی[\u200c\s]?جناب[ِ\s]+خاکستری"), "Render éminence grise as متنفذِ پشتِ پرده."),
     ("elektrikitar_calque", re.compile(r"الکتریکی\u200c?تر"), "Replace literal metaphor الکتریکی‌تر with پرشراره‌تر / پُرشورتر."),
     ("qodrate_meghnatisi_calque", re.compile(r"قدرت\u0650?\s+مغناطیسی"), "Replace literal metaphor قدرتِ مغناطیسی with کشش و جاذبهٔ مسحورکننده."),
-    ("dar_puste_khod_calque", re.compile(r"در\s+پوست\u0650?\s+خود(?:م|ش|شان)?\s+جا"), "Replace literal 'get into my own skin' with در کالبدِ خویش آرام گرفتن."),
+    ("dar_puste_khod_calque", re.compile(r"در\s+پوست\u0650?\s+خود(?:م|ش|شان)?\s+جا"), "Replace literal 'get into my own skin' with در کالبدِ خویش آرام گرفتن / در تنِ خودم آرام گرفتن."),
+    ("savage_hordes_calque", re.compile(r"اردوهای\u0650?\s+وحشی"), "Use جوقه‌هایِ وحشی for 'savage hordes' (اردو means camp/army)."),
+    ("concentration_camp_calque", re.compile(r"اردوگاه\u200cهای\u0650?\s+تجمیعی"), "Use standard Persian اردوگاه‌هایِ کارِ اجباری for concentration camps."),
+    ("fe_ye_bozorg_calque", re.compile(r"با\s+ف\u0650?ی\u0650?\s+بزرگ"), "Never calque 'with a capital C' as با فِیِ بزرگ; render idiomatically."),
+    ("dar_sathe_shakhsi", re.compile(r"در\s+سطح\u0650?\s+شخصی"), "Replace English calque در سطحِ شخصی ('on a personal level') with در زندگیِ شخصی / شخصاً."),
+    ("dar_vaqeiat_calque", re.compile(r"(?:^|[\s«(])در\s+واقعیت،"), "Replace literal 'In reality,' calque در واقعیت، with در عمل، / در اصل،."),
+    ("az_pish_tadarok", re.compile(r"از\u200c?پیش\u200c?تدارک\u200c?دیده\u200c?شده"), "Replace bloated compound ازپیش‌تدارک‌دیده‌شده with آماده / از پیش آماده."),
     ("sayer_ezafe", re.compile(r"سایر\u0650\s"), "سایر does not take ezafe (سایرِ -> سایر)."),
     ("heyjdah", re.compile(r"هیجده"), "Spell هجده (not هیجده)."),
     ("talombar_typo", re.compile(r"تلمبار"), "Spell تلنبار (not تلمبار)."),
@@ -259,7 +267,7 @@ CALQUE_RULES: list[tuple[str, re.Pattern[str], str]] = [
 SYNTAX_AND_SLOP_WARNINGS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "post_posed_dialogue_tag",
-        re.compile(r"،\s*(?:گفت|می\u200cگوید|پرسید|می\u200cپرسد|جیغ\s+زد|جیغ\s+می\u200cزند|شیون\s+می\u200cکشد|داد\s+زد|پاسخ\s+داد|زمزمه\s+کرد|لب\s+می\u200cزند)(?:\.|!|؟|\s|$)"),
+        re.compile(r"(?<!کادر)،\s*(?:گفت|می\u200cگوید|پرسید|می\u200cپرسد|جیغ\s+زد|جیغ\s+می\u200cزند|داد\s+زد|پاسخ\s+داد|زمزمه\s+کرد|لب\s+می\u200cزند)(?:\.|!|؟|\s|$)"),
         "English post-posed dialogue tag; pre-pose reporting verb + colon (گفت: ...).",
     ),
     (
@@ -310,7 +318,7 @@ SYNTAX_AND_SLOP_WARNINGS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "inanimate_plural_verb",
         re.compile(
-            r"(?:برگ\u200cها|سال\u200cها|روزها|ماه\u200cها|هفته\u200cها|کتاب\u200cها|واژه\u200cها|جمله\u200cها|ساختمان\u200cها|خیابان\u200cها|اتفاق\u200cها|کارها|چیزها)\s+(?:[^\n.،؛؟!]{0,35}\s+)?[آا-ی\u200c]{2,}(?:ند|اند|بودند|شدند|کردند|می\u200cکنند|می\u200cشوند|می\u200cرسند|گذشتند|ریختند)(?=$|[\s.،؛؟!])"
+            r"(?<!برای\u0650\s)(?<!این\s)(?:برگ\u200cها|سال\u200cها|روزها|ماه\u200cها|هفته\u200cها|کتاب\u200cها|واژه\u200cها|جمله\u200cها|ساختمان\u200cها|خیابان\u200cها|اتفاق\u200cها|کارها|چیزها)(?!\s+را\b)\s+(?:[^\n.،؛؟!]{0,35}\s+)?(?!(?:ن?می\u200c)?(?:تواند|ماند|خواند|داند|راند|نشاند|گذراند|برگرداند|رساند|کشاند)\b)[آا-ی\u200c]{2,}(?:ند|اند|بودند|شدند|کردند|می\u200cکنند|می\u200cشوند|می\u200cرسند|گذشتند|ریختند)(?=$|[\s.،؛؟!])"
         ),
         "Standard Persian uses singular verbs with inanimate plural subjects (برگ‌ها ریخت، سال‌ها گذشت).",
     ),
@@ -336,10 +344,79 @@ SYNTAX_AND_SLOP_WARNINGS: list[tuple[str, re.Pattern[str], str]] = [
     ),
     (
         "an_do_start",
-        re.compile(r"(?:^|(?<=\.\s)|(?<=\n))آن\s+دو(?![آا-ی\u200c])"),
+        re.compile(r"(?:^|(?<=\.\s)|(?<=\n))آن\s+دو(?!\s+(?:تا|تایِ|تای|نفر|خواهر|برادر|پسر|دختر|زن|مرد|کتاب|روز|سال|ماه|هفته|شب|ساعت|بار|نکته|مورد|دسته|گروه))(?![آا-ی\u200c])"),
         "Sentence-initial «آن دو» dubbing/calque opener; check if pro-drop or names read more naturally.",
     ),
+    (
+        "english_comma_after_va",
+        re.compile(r"(?:^|[\s—«(])و،\s+[^،.؛\n]{2,45}،"),
+        "English-skeleton comma-wedged parenthetical right after «و» (و، ...،); integrate smoothly into Persian rhythm.",
+    ),
+    (
+        "balatar_az_hame_calque",
+        re.compile(r"بالاتر\s+از\s+همه"),
+        "Literal calque of English 'above all' (بالاتر از همه); prefer پیش از هر چیز / بیش از همه / به‌ویژه.",
+    ),
+    (
+        "comma_wedged_adverb",
+        re.compile(r"،\s*(?:به‌ویژه|به\s+ویژه|طبعاً|البته|دست‌کم|به‌ناگزیر|بی‌پرده\s+بگویم|پیداست)،"),
+        "English-skeleton adverb stranded between commas (، به‌ویژه،); drop commas or front-load naturally.",
+    ),
+    (
+        "bureaucratic_gharar_compound",
+        re.compile(r"(?:در\s+(?:تضاد|تعارض|تقابل|برابرش|محاصرهٔ|زیرِ\s+سایهٔ)\s+|(?:آماجِ|هدفِ)\s+\S+\s+|مدِّ\s*نظر\s+)قرار\s+(?:(?:می\u200c?)?(?:گیر|گرفت|دار|داشت|داد|ده))"),
+        "Bloated bureaucratic «قرار گرفتن/دادن» compound verb; replace with a direct Persian verb (در تعارض بود، افتاد، حمله شد، ...).",
+    ),
+    (
+        "hamchon_rooz_roshan",
+        re.compile(r"همچون\s+روز\u0650?\s+روشن"),
+        "Stiff «همچون روزِ روشن» calque; use living Persian «مثلِ روز روشن» or «چون روز روشن».",
+    ),
 ]
+
+
+DIALOGUE_SPLIT_RE = re.compile(
+    r"(?:گفت|می\u200cگوید|پرسید|می\u200cپرسد|داد\s+زد|داد\s+می\u200cزند|فریاد\s+زد|زمزمه\s+کرد|نجوا\s+کرد|جواب\s+داد|پاسخ\s+داد):\s*([^.!؟\n]+)"
+)
+GUILLEMET_SPAN_RE = re.compile(r"«([^»]+)»")
+NARRATION_COLLOQUIAL_LEAK_RE = re.compile(
+    r"(?<![آا-ی\u200c])(?:ایناهاش|جلوم|جلوش|گوشیش|داغون|چی\s+هست)(?![آا-ی\u200c])"
+)
+DIALOGUE_COLLOQUIAL_MARK_RE = re.compile(
+    r"(?<![آا-ی\u200c])(?:می\u200cشه|نمی\u200cشه|اونجا|برات|بهم|می\u200cخوام|نمی\u200cخوام|سالمه|اگه|یه|اونو|اینو|چجوری)(?![آا-ی\u200c])"
+)
+DIALOGUE_KETABI_MARK_RE = re.compile(
+    r"(?<![آا-ی\u200c])(?:نخواهی|نخواهد|آن\u200cقدر|می\u200cخواهم|می\u200cتوانم|نمی\u200cتوانم|زیرا|بسیار)(?![آا-ی\u200c])"
+)
+
+
+def check_register_boundaries(cleaned: str) -> List[Tuple[str, str, str]]:
+    """Detect colloquial leaks in pure narration and mixed colloquial+ketabi clashes in one spoken utterance."""
+    warns: List[Tuple[str, str, str]] = []
+    # 1. Mixed register clash inside a single spoken span
+    spoken_spans: List[str] = [m.group(1) for m in DIALOGUE_SPLIT_RE.finditer(cleaned)]
+    spoken_spans.extend(m.group(1) for m in GUILLEMET_SPAN_RE.finditer(cleaned))
+    for span in spoken_spans:
+        m_col = DIALOGUE_COLLOQUIAL_MARK_RE.search(span)
+        m_ket = DIALOGUE_KETABI_MARK_RE.search(span)
+        if m_col and m_ket:
+            warns.append((
+                "dialogue_register_clash",
+                span[:80].strip(),
+                f"Mixed spoken ({m_col.group(0)}) and stiff ketabi ({m_ket.group(0)}) in the same dialogue span.",
+            ))
+
+    # 2. Obvious spoken contractions leaking into pure narration (outside dialogue/quotes)
+    narration_only = DIALOGUE_SPLIT_RE.sub(" ", cleaned)
+    narration_only = GUILLEMET_SPAN_RE.sub(" ", narration_only)
+    for m in NARRATION_COLLOQUIAL_LEAK_RE.finditer(narration_only):
+        ctx = narration_only[max(0, m.start() - 18) : min(len(narration_only), m.end() + 18)].replace("\n", " ").strip()
+        warns.append((
+            "narration_colloquial_leak",
+            ctx,
+            f"Spoken contraction «{m.group(0)}» leaked into literary narration.",
+        ))
+    return warns
 
 
 def scan_block_rules(
@@ -371,6 +448,7 @@ def scan_block_rules(
             for m in pat.finditer(cleaned):
                 ctx = cleaned[max(0, m.start() - 18) : min(len(cleaned), m.end() + 18)].replace("\n", " ").strip()
                 syntax_warns.append((rule, ctx, msg))
+        syntax_warns.extend(check_register_boundaries(cleaned))
 
     return hard_hits, syntax_warns
 

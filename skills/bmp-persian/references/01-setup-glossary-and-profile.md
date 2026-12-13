@@ -6,15 +6,20 @@ Load this sheet **only during Phase 1 (Setup)** before drafting begins.
 
 ## 1. Canonical Project Layout
 
-Organize every BMP Persian book project with plain Title Case folders under your books workspace (`<books-dir>/<Book>/`):
+Every BMP Persian book translation lives under:
+`<BMP-Root>/Publications/Translations/<Book>/`
+
+Keep a single clean source of truth with Title Case folders:
 - `Editorial Archive/Source/Tagged Source Blocks/` — 100% extracted source blocks (`*_Tagged.txt`)
 - `Editorial Archive/Source/Extracted Images/` — plates, charts, facsimiles, crop ledger
-- `Editorial Archive/Source/Fonts/` — self-contained book fonts (`Athelas Arabic` or `Amiri`/`Noto Naskh Arabic`, `Damascus`, `Adobe Caslon Pro` or `EB Garamond`)
+- `Editorial Archive/Source/Fonts/` — self-contained BMP fonts (`Athelas Arabic`, `Damascus.ttc`, `Adobe Caslon Pro`)
 - `Editorial Archive/Chapter Drafts/` — 1:1 aligned Persian drafts (`*_Persian.md`)
 - `Editorial Archive/Introduction and Notes/` — `Master Glossary.md`, `Translator Critical Endnotes.md`
 - `Editorial Archive/Production/` — `book_profile.json`, `audit_chapters.py`, `build_*.py`, `Source Alignment.csv`, `Error Register.csv`
-- `Publication/` — `Print Production/` (`Print Interior.pdf`, `Printing Instructions.md`), `Digital Edition/` (`Clean.docx`, `Ebook.epub`, `Companion.md`), `Cover Artwork/`, `Read Me.md`, `SHA256SUMS.txt`
+- `Publication/` — `Print Production/` (`Print Interior.pdf`, `Printing Instructions.md`), `Digital Edition/` (`Clean.docx`, `eBook.epub`, `Companion.md`), `Cover Artwork/`, `Read Me.md`, `SHA256SUMS.txt`
 - `CURRENT_MANUSCRIPT.json`, `HANDOFF.md`
+
+When a finalized copy is moved/copied into the canonical folder, verify `SHA256SUMS.txt` at the destination and move any temporary Desktop working copy to `~/.Trash`.
 
 ---
 
@@ -22,8 +27,8 @@ Organize every BMP Persian book project with plain Title Case folders under your
 
 1. Inventory **100%** of geometric/logical source blocks (`[SECTION_XX_PDFYYY_PZZZ]`) across **every** section: front matter, dedication, epigraphs, chapters, captions, plates, acknowledgments, author endnotes, bibliography, illustration credits, index, and about-the-author.
 2. Never exempt front or back matter from translation or automated gates. Exclude publisher newsletter promos and duplicate trailing nav bars only during **Phase 5 compilation**, while preserving 1:1 block alignment in `Editorial Archive/`.
-3. **Scan & Illustrated-Page Check**: Inventory pages with empty or unusually short extracted text, and visually inspect illustrated pages (including text beneath figures) and sample raster pages when plain `*_Tagged.txt` drops italic titles or ellipses (`…`). Matching existing block IDs does not prove OCR did not skip a paragraph.
-4. Bundle required fonts in `Editorial Archive/Source/Fonts/` immediately so builds never depend on host font state.
+3. **Scan & Illustrated-Page Check**: Inventory pages with empty or unusually short extracted text, and visually inspect illustrated pages (including text beneath figures) and sample raster pages when plain `*_Tagged.txt` drops italic titles or ellipses (`…`). Matching existing block IDs does not prove OCR didn't skip a paragraph.
+4. Copy `Athelas Arabic`, `Damascus` (`Damascus.ttc`), and `Adobe Caslon Pro` into `Editorial Archive/Source/Fonts/` immediately so builds never depend on host font state.
 
 ---
 
@@ -55,8 +60,12 @@ Every project declares its structure in `book_profile.json` so `audit_chapters_t
 }
 ```
 
-- Set `"genre": "fiction"` and `"calendar_policy": "contextual_shamsi"` **only** when translating Iranian-context contemporary fiction where Solar Hijri dates are explicitly requested for Iran-situated events (keeping Gregorian dates for Western settings/pop culture). For all scholarly/historical nonfiction and Western fiction, keep `"calendar_policy": "gregorian_lock"`.
+- Set `"genre": "fiction"` and `"calendar_policy": "contextual_shamsi"` **only** when translating Iranian-context contemporary fiction where the author/Morad explicitly requests Solar Hijri dates for Iran-situated events (keeping Gregorian dates for Western settings/pop culture). For all scholarly/historical nonfiction and Western fiction, keep `"calendar_policy": "gregorian_lock"`.
 - Populate `proper_noun_drift_patterns` directly from `Master Glossary.md` before Phase 2, and update it immediately whenever a name/title is refined book-wide.
+- **Pre-Translation Code-Switching, Slang & Phonetic-Opacity Lock (Before Drafting Chapter 1)**:
+  - Scan the English source during Phase 1 for recurring era/subculture slang, party/drug/music/media loanwords, foreign-reader glosses, and extended foreign-language passages, and lock two fields in `book_profile.json` so every chapter slice shares the same contextual ear from Draft 1:
+    1. **`contextual_transliteration_table`**: Lists exact terms under `transliterate` (e.g., `afteri` → `اَفتِری`, `mushrooms` → `ماشروم`, `soul food` → `سول‌فود`, `Swing/Bop/Rock`), `translate` (e.g., `Catholic Mass` → `عشایِ ربانیِ کاتولیک`, `Torpedoes` → `آدمکش‌هایِ مزدور`), `transcreate` (puns/coinages like `Go-Get` → `برو-بیار`), and `strip_foreign_gloss` (elementary Persian-for-foreigners definitions in Iran-themed English originals).
+    2. **`phonetic_opacity_policy`**: Declare upfront how extended uncomprehended foreign dialogue (e.g., French meltdowns, Cockney dialect, mimed English interviews) is handled: `pure_phonetic` (mirror narrator bewilderment), `phonetic_with_footnote` (keep phonetic flavor + concise `{{FN_FA:...}}` so monolingual readers get the emotional/comedic payoff), or `hybrid_opening_then_translated` (1–2 phonetic beats then spoken Persian).
 
 ---
 
