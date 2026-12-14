@@ -60,7 +60,7 @@ Every project declares its structure in `book_profile.json` so `audit_chapters_t
 }
 ```
 
-- Set `"genre": "fiction"` and `"calendar_policy": "contextual_shamsi"` **only** when translating Iranian-context contemporary fiction where the author/Morad explicitly requests Solar Hijri dates for Iran-situated events (keeping Gregorian dates for Western settings/pop culture). For all scholarly/historical nonfiction and Western fiction, keep `"calendar_policy": "gregorian_lock"`.
+- Set `"genre": "fiction"` and `"calendar_policy": "contextual_shamsi"` **only** when translating Iranian-context contemporary fiction where the author/the author explicitly requests Solar Hijri dates for Iran-situated events (keeping Gregorian dates for Western settings/pop culture). For all scholarly/historical nonfiction and Western fiction, keep `"calendar_policy": "gregorian_lock"`.
 - Populate `proper_noun_drift_patterns` directly from `Master Glossary.md` before Phase 2, and update it immediately whenever a name/title is refined book-wide.
 - **Pre-Translation Code-Switching, Slang & Phonetic-Opacity Lock (Before Drafting Chapter 1)**:
   - Scan the English source during Phase 1 for recurring era/subculture slang, party/drug/music/media loanwords, foreign-reader glosses, and extended foreign-language passages, and lock two fields in `book_profile.json` so every chapter slice shares the same contextual ear from Draft 1:

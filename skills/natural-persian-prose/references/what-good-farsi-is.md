@@ -1,6 +1,6 @@
 # What Good Persian (Farsi) Looks Like — A Practical Guide & Field Clinic
 
-> Synthesized from Morad's prose craft (`moradsvoice`), BMP translation forensics (`persian-writing`), Dariush Ashouri and Mehdi Sahabi's prose standards, academic seminar production, and Typst/OpenXML bilingual typesetting rules.
+> Synthesized from the author's prose craft (`moradsvoice`), BMP translation forensics (`persian-writing`), Dariush Ashouri and Mehdi Sahabi's prose standards, academic seminar production, and Typst/OpenXML bilingual typesetting rules.
 
 ---
 
@@ -89,3 +89,19 @@ Good Persian is **not** "English without banned words." If you merely delete `ت
 Before declaring any Persian document finished, run two passes:
 1. **Cold Monolingual Read:** Read the rendered PDF (cover to back) in Persian *without looking at English notes*. Flag every phrase that sounds stiff, overly formal, redundant, or syntactically backward, plus any clipped diacritics, stretched table spacing, or orphan footer cards.
 2. **Automated Regex & Font Check:** Run a deterministic audit over `.docx` (`document.xml` + `footnotes.xml`) and `.pdf` (`pdffonts` + `pdftotext`) checking: banned calques, scholar spelling drift across files, stray ASCII digits in FA body prose, Gregorian/Jalali weekday parity, external URL parity, and zero fallback fonts.
+
+
+---
+
+## Ear-First Craft, Cold-Reader Intelligibility, Western Essay-Speak & Homograph Diacritics
+
+Passing an automated regex audit is **necessary but never sufficient**. A sentence can contain zero banned words (`توسطِ`, `می‌باشد`) and still sound dead to the ear or read as gibberish to a native Persian reader who has never seen the English source:
+
+| Failure Mode | Broken Calque / Flat Draft | Ear-First Native Persian | Why It Matters |
+| :--- | :--- | :--- | :--- |
+| **Blunt 1-word metaphor bloated into civic boilerplate** | `فیروزه شده بود یک مجلسِ ختم ... شوهرش زیرِ بار نرفت. هنوز هم زیرِ بار نمی‌رود.` | `فیروزه شده بود خَتم ... حاشا کرد. هنوز هم حاشا می‌کند.` | English written for the ear relies on percussive short beats and anaphora (`کارگر هر روز می‌آمد. کارگر دیگر هر روز نمی‌آید.`). `خَتم` (with fatha) rings like a bell; `مجلسِ ختم` sounds like a newspaper obituary notice. |
+| **Zero-banned-word gibberish (`برایِ ... کردن است`)** | `می‌داند لقبش برایِ مسخره کردن است.` | `می‌داند با این لقب مسخره‌اش می‌کنند.` | Without an object, `برایِ مسخره کردن است` reads as "for mocking others" or pure nonsense to a cold Persian reader. |
+| **Satirized Western essay-speak over-translated** | `ملغمه‌ای از «بااین‌حال»ها و «علی‌الظاهر»ها و «به‌مقتضای»ها و «به‌موجب»ها` | `ملغمه‌ای از «هاوِوِر»ها و «سَپُزِدلی»ها و «دِرفور»ها و «بای دینت آو»ها و «بای وِرچو آو»ها` | Translating mocked English academic/corporate jargon (*howevers, therefores, social climber, subaltern, hedonism, hype man*) into Persian/Arabic legalisms erases the cultural satire. |
+| **Intra-paragraph logical contradiction** | `با ملکه ثریا دوست شده بود ... تا نتواند ملکه‌ای را ببیند که شاید دوستش می‌شد.` | `با ملکه ثریا آشنا شده بود ... تا نتواند ملکه‌ای را ببیند که شاید دوستش می‌شد.` | Completed `دوست شده بود` flatly contradicts prospective `شاید دوستش می‌شد` in the same paragraph. Also cut invented verb-doubling (`در را رویش قفل کرد و تویِ خانه حبسش کرد` → `تویِ خانه در را رویش قفل کرد`). |
+| **False-friend / inverted idiom traps** | `سایه‌به‌سایهٔ یک دکتر می‌رفت` / `داره نسخه‌مونو می‌پیچه` / `انگار تقلایی نمی‌کند` / `آدمایِ ریزه‌میزه` / `بادم می‌کند` | `کنارِ دستِ یک دکتر کارآموزی می‌کرد` / `برامون تشخیص می‌ذاره` / `هیچ زحمتی برایش ندارد` / `مردایِ کوچیک` / `هایپم می‌کند` | Literal idioms invert meaning in cold Persian (stalking a doctor, killing/finishing off, not even trying, physically tiny, bloating/gas). |
+| **Unvoweled homograph traps** | `دانه به دانه پرش می‌کنند` / `پسرِ گلی` / `و در زیرِ ضربه‌هاست` / `کلفت رو بکن` / `با راز کلی` | `دانه به دانه پُرش می‌کنند` / `پسرِ گِلی` / `و دَر زیرِ ضربه‌هاست` / `کُلفَت رو بکن` / `با راز کِلی` | Missing short vowels cause instant cold-read misparses (`پَرِش` jump, `گُلی` floral, `دَر` preposition, `کُلُفت` thick, `رازِ کُلی` general secret). |

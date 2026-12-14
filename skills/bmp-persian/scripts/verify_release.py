@@ -95,6 +95,82 @@ def audit_typst_breathing_room(typ_files: list[Path], failures: list[str]) -> No
         print(f"  [Type]  Audited {len(typ_files)} active Typst layout file(s) for breathing room, captions, TOC & headers")
 
 
+def audit_epub_strict(epub: Path, failures: list[str], require_rtl: bool = True) -> tuple[int, int]:
+    """Strict EPUB 3 package validator: mimetype, container, official 2007 OPF namespace, manifest/spine parity, XML."""
+    xml_count = 0
+    img_count = 0
+    try:
+        with zipfile.ZipFile(epub) as z:
+            infos = z.infolist()
+            names = set(z.namelist())
+            if not infos or infos[0].filename != "mimetype":
+                failures.append(f"[{epub.name}] First zip entry must be 'mimetype' (found {infos[0].filename if infos else 'empty'})")
+            elif infos[0].compress_type != zipfile.ZIP_STORED:
+                failures.append(f"[{epub.name}] 'mimetype' entry must be uncompressed (ZIP_STORED)")
+            elif z.read("mimetype").strip() != b"application/epub+zip":
+                failures.append(f"[{epub.name}] Invalid mimetype content")
+
+            if "META-INF/container.xml" not in names:
+                failures.append(f"[{epub.name}] Missing META-INF/container.xml")
+                return 0, 0
+
+            croot = ET.fromstring(z.read("META-INF/container.xml"))
+            rf = croot.find(".//{urn:oasis:names:tc:opendocument:xmlns:container}rootfile")
+            if rf is None or "full-path" not in rf.attrib:
+                failures.append(f"[{epub.name}] Missing <rootfile full-path=...> in container.xml")
+                return 0, 0
+
+            opf_path = rf.attrib["full-path"]
+            if opf_path not in names:
+                failures.append(f"[{epub.name}] OPF file missing from archive: {opf_path}")
+                return 0, 0
+
+            opf_root = ET.fromstring(z.read(opf_path))
+            expected_pkg = "{http://www.idpf.org/2007/opf}package"
+            if opf_root.tag != expected_pkg:
+                failures.append(
+                    f"[{epub.name}] Invalid OPF package namespace: {opf_root.tag!r} (MUST be 'http://www.idpf.org/2007/opf')"
+                )
+            else:
+                ns = {"opf": "http://www.idpf.org/2007/opf"}
+                opf_dir = os.path.dirname(opf_path)
+                manifest_ids: set[str] = set()
+                has_nav = False
+                for item in opf_root.findall("./opf:manifest/opf:item", ns):
+                    iid = item.attrib.get("id", "")
+                    href = item.attrib.get("href", "")
+                    full = os.path.normpath(os.path.join(opf_dir, href)) if opf_dir else href
+                    if full not in names:
+                        failures.append(f"[{epub.name}] Manifest item missing from archive: {full}")
+                    manifest_ids.add(iid)
+                    if "nav" in item.attrib.get("properties", "").split():
+                        has_nav = True
+                if not has_nav:
+                    failures.append(f"[{epub.name}] Missing EPUB 3 navigation document (properties='nav') in OPF manifest")
+                spine = opf_root.find("./opf:spine", ns)
+                if spine is None:
+                    failures.append(f"[{epub.name}] Missing <spine> in OPF")
+                else:
+                    if require_rtl and spine.attrib.get("page-progression-direction") != "rtl":
+                        failures.append(f"[{epub.name}] Persian/RTL EPUB <spine> missing page-progression-direction='rtl'")
+                    toc_id = spine.attrib.get("toc")
+                    if toc_id and toc_id not in manifest_ids:
+                        failures.append(f"[{epub.name}] Spine toc='{toc_id}' missing from manifest")
+                    for ir in spine.findall("./opf:itemref", ns):
+                        ref = ir.attrib.get("idref", "")
+                        if ref not in manifest_ids:
+                            failures.append(f"[{epub.name}] Spine itemref '{ref}' missing from manifest")
+
+            for member in z.namelist():
+                if member.endswith((".xhtml", ".xml", ".opf", ".ncx")):
+                    ET.fromstring(z.read(member))
+                    xml_count += 1
+            img_count = sum(1 for n in z.namelist() if "/images/" in n or "/media/" in n)
+    except Exception as e:
+        failures.append(f"[{epub.name}] EPUB validation error: {e}")
+    return xml_count, img_count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="BMP One-Go Release Gate Verifier")
     parser.add_argument("--project-root", type=Path, required=True, help="Root directory of the BMP book project")
@@ -169,20 +245,13 @@ def main() -> None:
         except Exception as e:
             failures.append(f"DOCX validation error: {e}")
 
-    # 4. Verify Ebook.epub
+    # 4. Verify Ebook.epub (strict EPUB 3 namespace, mimetype, manifest/spine & XML check)
     epub_dir = (root / "eBook") if is_modern else (pub / "Digital Edition")
     epubs = sorted(epub_dir.glob("*.epub")) if epub_dir.exists() else []
     if epubs:
         epub = epubs[0]
-        try:
-            with zipfile.ZipFile(epub) as z:
-                for member in ("OEBPS/book.xhtml", "OEBPS/nav.xhtml", "OEBPS/content.opf"):
-                    if member in z.namelist():
-                        ET.fromstring(z.read(member))
-                imgs = [n for n in z.namelist() if n.startswith("OEBPS/images/")]
-                print(f"  [EPUB]  {epub.name}: XML=OK | images={len(imgs)}")
-        except Exception as e:
-            failures.append(f"EPUB validation error: {e}")
+        xml_cnt, img_cnt = audit_epub_strict(epub, failures, require_rtl=True)
+        print(f"  [EPUB]  {epub.name}: XML={xml_cnt} | OPF=2007/opf | images={img_cnt}")
 
     # 9. Audit active Typst layout files for breathing room, captions, TOC, headers & imprint name
     active_typs: list[Path] = []

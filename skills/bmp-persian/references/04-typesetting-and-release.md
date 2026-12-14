@@ -60,11 +60,12 @@ Typst `0.15.x` shapes Arabic/Persian base+mark clusters (`نِ`, `دِّ`, `هٔ
    - Emit `word/styles.xml` (`Heading1`–`Heading3`, `TOCHeading` with `w:outlineLvl`), `word/settings.xml` (`<w:updateFields w:val="true"/>`), bookmarked headings, and an automatic RTL Word TOC (`<w:sdt>`).
    - Emit genuine `word/footnotes.xml` (`<w:footnoteReference w:id="..."/>`, `<w:bidi/>`, `<w:jc w:val="right"/>`, localized Persian superscript digits `۱، ۲، ۳...`, `fn_refs == fn_defs`).
    - Enforce `<w:ind w:firstLine="360"/>` on body paragraphs, explicit `<w:rtl/>` on FA runs and `<w:rtl w:val="0"/>` on split Latin runs, `0` `<w:jc w:val="left"/>` on Persian paragraphs, synced Publisher's Note, and all archival plates embedded in `word/media/` (`media == drawings`).
-3. **Valid RTL EPUB 3 (`eBook.epub`)**:
-   - Always incorporate the front cover (cropped to exact trim) when available, sized and compressed for crisp e-reader display without bloating file size (`1200–1600 px` wide, JPEG `82–85%`, typically `~300–650 KB` rather than multi-megabyte print PNGs).
-   - Uncompressed `mimetype` first; explicit `dir="rtl"` and `page-progression-direction="rtl"` on `<spine>` (HTML `dir` attributes, never CSS `direction`/`unicode-bidi`); strip `</?u>` from `<h1..h3>` and `nav.xhtml`; dynamic UTC `dcterms:modified`; all plates embedded in `OEBPS/images/` (`imgs == figs == opf_imgs`).
+3. **Valid RTL EPUB 3 (`eBook.epub`) — Strict Package Contract (Enforced by `verify_release.py`)**:
+   - **Mandatory OPF namespace**: `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" ...>` — NEVER `http://www.idpf.org/opf` (missing `/2007` silently passes naive `ET.fromstring` while causing Apple Books, Calibre, Kindle, and Thorium to reject the EPUB as broken!).
+   - **Uncompressed `mimetype` first (`ZIP_STORED`)**, valid `META-INF/container.xml` pointing to the OPF, 1:1 manifest ↔ archive and spine ↔ manifest parity, backward-compatible `toc.ncx` (`<spine toc="ncx" page-progression-direction="rtl">`), nested `nav.xhtml` (`properties="nav"`, NO `<strong>` inside `<a>`) plus `<nav epub:type="landmarks">`, and embedded house Persian/English fonts (`Athelas Arabic`, `Adobe Caslon Pro`) with `@font-face` + `META-INF/com.apple.ibooks.display-options.xml` (`specified-fonts=true`) and `epub:type="noteref"` / `epub:type="footnote"`.
+   - Always incorporate the front cover (cropped to exact trim) when available, sized and compressed for crisp e-reader display without bloating file size (`1200–1600 px` wide, JPEG `82–85%`, typically `~300–650 KB` rather than multi-megabyte print PNGs); explicit `dir="rtl"` and `page-progression-direction="rtl"`; strip `</?u>` from `<h1..h3>` and `nav.xhtml`; dynamic UTC `dcterms:modified`; all plates embedded in `OEBPS/images/` (`imgs == figs == opf_imgs`).
 4. **Author vs. Translator Attribution, Persian Imprint Name & Cover Protection**:
-   - Credit the book's **author** (Persian + English) on Cover, Spine, Half-Title/Title, Colophon, odd running heads, and EPUB `<dc:creator>`. Omit translator and cover-designer personal names per BMP policy unless Morad explicitly directs otherwise for that title.
+   - Credit the book's **author** (Persian + English) on Cover, Spine, Half-Title/Title, Colophon, odd running heads, and EPUB `<dc:creator>`. Omit translator and cover-designer personal names per BMP policy unless the author explicitly directs otherwise for that title.
    - **Persian imprint & stamp (`هیولایِ خوش‌خیم`, NO `نشرِ`)**: Always write **`هیولایِ خوش‌خیم`** (never `نشرِ هیولایِ خوش‌خیم`) in Persian colophons, forewords, metadata, `<dc:publisher>`, and stamps (`برگردانِ فارسی و دستگاهِ انتقادی از هیولایِ خوش‌خیم`), echoing that *هیولایِ خوش‌خیم* is both publisher and translator. Use the canonical stamp asset `BMP Assets/Brand & Logos/Benign Monster Press - Persian Name and Black Octopus.png` (already updated without `نشرِ`).
    - Never merge single-page front/back covers onto `Print Interior.pdf` (shifts recto/verso parity).
    - Never allow `build_*.py` to overwrite an approved `Publication/Cover Artwork/` package (`Cover Proof.pdf`, `Front Cover.png`, `Read Me.md`, or multi-file `SHA256SUMS.txt`).
@@ -75,12 +76,12 @@ Typst `0.15.x` shapes Arabic/Persian base+mark clusters (`نِ`, `دِّ`, `هٔ
 
 1. Run the unified hard all-gates script (strict by default):
    ```bash
-   python3 skills/bmp-persian/scripts/run_all_gates.py --project-root "<project-dir>" -v
+   python3 bmp-master-translation/scripts/run_all_gates.py --project-root "<project-dir>" -v
    ```
    Confirm: **Gate 1 + 1B** (Local + Universal `audit_persian.py --strict --fail-on-warn`) = `0` violations; **Freeze Guard + Two-Brain Review Gate (`verify-reviews`)** = `PASS`; **Gate 2 (Hard AI-Slop Scan)** = `0` flagged files; **Gate 3 (Release Gate)** = `PASS` (fonts, `qpdf`, `0` `Libertinus`, DOCX XML, EPUB XML, page-count parity across `Print Interior.pdf`, `Printing Instructions.md`, `Publication/Read Me.md`, and `CURRENT_MANUSCRIPT.json`, and `100%` `SHA256SUMS.txt` OK).
 2. Generate a crisp mobile/WhatsApp reading copy (`- Small.pdf`, ~5–8 MB) automatically whenever `Print Interior.pdf` exceeds `15 MB`, leaving 100% of vector text and publisher logos untouched and compressing only large lossless photographs:
    ```bash
-   python3 skills/bmp-persian/scripts/chapter_orchestrator.py compress-pdf --in "<Print Interior.pdf>" --out "<Small.pdf>"
+   python3 bmp-master-translation/scripts/chapter_orchestrator.py compress-pdf --in "<Print Interior.pdf>" --out "<Small.pdf>"
    ```
 3. Render `150–200 DPI` PNGs (`pdftoppm -png -r 150` or Apple `PDFKit`) of front matter, TOC, body pages with bottom-of-page footnotes, block quotes/verse/SMS, Glossary, Critical Endnotes, Selected Bibliography, and remapped Index, and visually inspect them via `read_file`.
-4. Update `Publication Readiness Audit.md` (separating editorial, Persian export integrity, print, and Iran Art. 22 vs. Berne copyright findings), `Error Register.csv`, `HANDOFF.md`, `<output-dir>/<Book> — Report.md`, and `<output-dir>/<Book> — a noob's guide.md`.
+4. Update `Publication Readiness Audit.md` (separating editorial, Persian export integrity, print, and Iran Art. 22 vs. Berne copyright findings), `Error Register.csv`, `HANDOFF.md`, `~/Desktop/<Book> — Report.md`, and `~/Desktop/<Book> — a noob's guide.md`.

@@ -263,6 +263,26 @@ CALQUE_RULES: list[tuple[str, re.Pattern[str], str]] = [
         re.compile(r"گارد\u0650?\s+ساحلی\s+روی\u0650?\s+ماهواره|بازی\u0650?\s+مار\s+(?:کند|کنم|کنید|می\u200cکند|کرد)|فصل\u0650?\s+پاسیو"),
         "Over-translated iconic Western pop-culture title/game or Tehran false friend (Baywatch -> بِی‌واچ, Nokia Snake -> اسنیک بازی کند, patio-season -> فصلِ کافه‌تراس).",
     ),
+    (
+        "baraye_infinitive_ast_calque",
+        re.compile(r"برای\u0650?\s+(?:مسخره|اذیت|تحقیر|توهین|سرزنش|تهدید)\s+کردن\s+(?:است|بود)"),
+        "Opaque English 'is meant to [verb]' calque (e.g. لقبش برایِ مسخره کردن است); rewrite with explicit subject/object (با این لقب مسخره‌اش می‌کنند).",
+    ),
+    (
+        "nonword_delzan_tachtach",
+        re.compile(r"(?<![آا-ی\u200c])(?:تچ\u200cتچ|دل\u200cزن(?![آا-ی]))"),
+        "Non-idiomatic Persian coinage (تچ‌تچ -> با زبانش تَق صدا درآورد / نوچ‌نوچ; دل‌زن -> دل‌زننده).",
+    ),
+    (
+        "western_essay_speak_calque",
+        re.compile(r"«(?:به\u200c?مقتضای\u0650?|به\u200c?موجب\u0650?|به\u200c?هرروی\u0650?|علی\u200c?الظاهر)»ها|بالاروی\u0650?\s+اجتماعی|سایه\u200cبه\u200cسایهٔ\s+یک\s+دکتر"),
+        "Over-translated Western essay-speak or English buzzword/idiom (transliterate «دِرفور»ها / سوشال کلایمر, or use native کارآموزی کنارِ دستِ یک دکتر).",
+    ),
+    (
+        "homograph_poresh_mikonand",
+        re.compile(r"(?<![آا-ی\u200c])پرش\s+می\u200c(?:کن|کرد)"),
+        "Unvoweled homograph «پرش می‌کنند» misreads as «پَرِش» (jumping); add damma («پُرش می‌کنند»).",
+    ),
 ]
 
 

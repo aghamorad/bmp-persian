@@ -654,6 +654,90 @@ class TestBeyondSkillsEngine(unittest.TestCase):
             vr.audit_typst_breathing_room([good_typ], clean_fails)
             self.assertEqual(clean_fails, [])
 
+    def test_rev22_pop_culture_and_hidden_calque_detectors(self) -> None:
+        bad = (
+            "و گاردِ ساحلی رویِ ماهواره تماشا می‌کرد و وقتی گوشی را برداشت که کمی بازیِ مار کند.\n"
+            "می‌گوید: چیزایِ بدتری از پاندمی‌ای که دنیایِ آشنامونو ویران کرده هست که آدم نگرانشون باشه.\n"
+            "خودش بزرگش کرده بود که به چیزی که هست افتخار کند.\n"
+            "تابستان فقط فصلِ پاسیو نیست.\n"
+        )
+        hard, syn = ap.scan_block_rules(bad)
+        rules = {r for r, _, _ in hard + syn}
+        self.assertIn("pop_culture_overtranslation", rules)
+        self.assertIn("existential_worse_split", rules)
+        self.assertIn("purposive_raised_to_calque", rules)
+        self.assertIn("who_what_copula_calque", rules)
+
+        good = (
+            "و بِی‌واچ رویِ ماهواره تماشا می‌کرد و وقتی گوشی را برداشت که کمی اسنیک بازی کند.\n"
+            "می‌گوید: غصه‌هایِ بدتر از یه پاندمی که دنیایِ همیشگیمونو زیرورو کرده هم هست.\n"
+            "طوری بارش آورده بود که به خودش افتخار کند.\n"
+            "تابستان فقط فصلِ کافه‌تراس نیست.\n"
+        )
+        hard_g, syn_g = ap.scan_block_rules(good)
+        self.assertEqual(hard_g + syn_g, [])
+
+    def test_rev23_ear_calque_essay_speak_and_homograph_detectors(self) -> None:
+        bad = (
+            "می‌داند لقبش برایِ مسخره کردن است.\n"
+            "ملغمه‌ای از «به‌مقتضای»ها و «علی‌الظاهر»ها برایِ او می‌نوشت.\n"
+            "آن لبخندِ دل‌زن و تچ‌تچ کردنش رویِ اعصاب بود.\n"
+            "با حوصله دانه به دانه پرش می‌کنند.\n"
+            "او یک بالارویِ اجتماعی است که سایه‌به‌سایهٔ یک دکتر می‌رفت.\n"
+        )
+        hard, syn = ap.scan_block_rules(bad)
+        rules = {r for r, _, _ in hard + syn}
+        self.assertIn("baraye_infinitive_ast_calque", rules)
+        self.assertIn("western_essay_speak_calque", rules)
+        self.assertIn("nonword_delzan_tachtach", rules)
+        self.assertIn("homograph_poresh_mikonand", rules)
+
+        good = (
+            "می‌داند با این لقب مسخره‌اش می‌کنند.\n"
+            "ملغمه‌ای از «دِرفور»ها و «اَپِرِنتلی»ها برایِ او می‌نوشت.\n"
+            "آن لبخندِ دل‌زننده و تَقِّ زبانش رویِ اعصاب بود.\n"
+            "با حوصله دانه به دانه پُرش می‌کنند.\n"
+            "او یک سوشال کلایمر است که کنارِ دستِ یک دکتر کارآموزی می‌کرد.\n"
+        )
+        hard_g, syn_g = ap.scan_block_rules(good)
+        self.assertEqual(hard_g + syn_g, [])
+
+    def test_strict_epub_namespace_and_structure_gate(self) -> None:
+        import importlib.util, zipfile
+        spec = importlib.util.spec_from_file_location("verify_release", BMP_SCRIPTS / "verify_release.py")
+        assert spec and spec.loader
+        vr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(vr)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            bad_ep = tdp / "broken_ns.epub"
+            with zipfile.ZipFile(bad_ep, "w") as zf:
+                zf.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+                zf.writestr("META-INF/container.xml", '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+                zf.writestr("OEBPS/content.opf", '<?xml version="1.0"?><package xmlns="http://www.idpf.org/opf" version="3.0"><metadata/><manifest/><spine/></package>')
+            fails: list[str] = []
+            vr.audit_epub_strict(bad_ep, fails, require_rtl=True)
+            self.assertTrue(any("http://www.idpf.org/2007/opf" in f for f in fails), fails)
+
+            good_ep = tdp / "valid.epub"
+            with zipfile.ZipFile(good_ep, "w") as zf:
+                zf.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
+                zf.writestr("META-INF/container.xml", '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+                zf.writestr("OEBPS/nav.xhtml", '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body/></html>')
+                zf.writestr("OEBPS/ch01.xhtml", '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><body/></html>')
+                zf.writestr(
+                    "OEBPS/content.opf",
+                    '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">'
+                    '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:uuid:1</dc:identifier></metadata>'
+                    '<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+                    '<item id="ch01" href="ch01.xhtml" media-type="application/xhtml+xml"/></manifest>'
+                    '<spine page-progression-direction="rtl"><itemref idref="ch01"/></spine></package>',
+                )
+            ok_fails: list[str] = []
+            vr.audit_epub_strict(good_ep, ok_fails, require_rtl=True)
+            self.assertEqual(ok_fails, [])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
