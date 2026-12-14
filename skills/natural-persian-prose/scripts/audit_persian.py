@@ -258,6 +258,11 @@ CALQUE_RULES: list[tuple[str, re.Pattern[str], str]] = [
         "Use locked ZWNJ/closed form (همه‌چیز، اینجا، بی‌آنکه، به‌شدّت، به‌زودی، ...).",
     ),
     ("spaced_preverb_misc", re.compile(r"در\s+می\u200cآور|بر\s+بیای|همراه\u200cشان"), "Fix preverb spacing (درمی‌آور / بربیای / همراهشان)."),
+    (
+        "pop_culture_overtranslation",
+        re.compile(r"گارد\u0650?\s+ساحلی\s+روی\u0650?\s+ماهواره|بازی\u0650?\s+مار\s+(?:کند|کنم|کنید|می\u200cکند|کرد)|فصل\u0650?\s+پاسیو"),
+        "Over-translated iconic Western pop-culture title/game or Tehran false friend (Baywatch -> بِی‌واچ, Nokia Snake -> اسنیک بازی کند, patio-season -> فصلِ کافه‌تراس).",
+    ),
 ]
 
 
@@ -371,6 +376,21 @@ SYNTAX_AND_SLOP_WARNINGS: list[tuple[str, re.Pattern[str], str]] = [
         "hamchon_rooz_roshan",
         re.compile(r"همچون\s+روز\u0650?\s+روشن"),
         "Stiff «همچون روزِ روشن» calque; use living Persian «مثلِ روز روشن» or «چون روز روشن».",
+    ),
+    (
+        "who_what_copula_calque",
+        re.compile(r"(?:^|[\s،—«(])(?:به\s+خاطر\u0650?|از|به)\s+(?:چیزی|کسی)\s+که\s+(?:هست|هستی|هستم|بود|بودی|بودم|شده\u200cاند|شده\u200cای)(?=$|[\s.،؛!؟»])"),
+        "English 'who/what [pronoun] is/was' calque (e.g. به چیزی که هست افتخار کند / از کسی که بودم); reframe idiomatically (به خودش / از خودِ قبلی‌ام).",
+    ),
+    (
+        "existential_worse_split",
+        re.compile(r"(?:چیزای\u0650?|چیزهای\u0650?|چیزهایی)\s+(?:بدتری|بهتری|مهم\u200cتری)\s+از\s+[^.؟!\n]{8,90}\s+هست\s+که"),
+        "Split English existential-comparative calque (چیزایِ بدتری از [...] هست که...); reframe naturally in Persian (غصه‌هایِ بدتر از ... هم هست / آدم باید نگرانِ ... باشد).",
+    ),
+    (
+        "purposive_raised_to_calque",
+        re.compile(r"(?:بزرگش|بزرگم|بزرگت|تربیتش|تربیتم|تربیتت)\s+(?:کرده\s+بود|کرده\u200cاند|کرده|کرد|کردند)\s+که\s+"),
+        "English 'raised/trained someone to [V]' purposive calque missing طوری/جوری (e.g. طوری بارش آورده بود که...).",
     ),
 ]
 
